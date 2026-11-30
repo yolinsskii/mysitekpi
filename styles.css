@@ -37,7 +37,7 @@ a {
 .search-bar {
     display: flex;
     align-items: center;
-    padding: 67px 9px 14px 20px;
+    padding: 16px 9px 14px 20px;
     gap: 17px;
     background: #ffffff;
     flex-shrink: 0;
@@ -185,26 +185,28 @@ a {
 /* === BANNER PAGINATION DOTS === */
 .banner-dots {
     position: absolute;
-    bottom: 5px;
+    bottom: 6px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 2.5px 5px;
+    gap: 4px;
+    padding: 3px 6px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.24);
-    z-index: 10;
+    background: rgba(0, 0, 0, 0.28);
+    z-index: 20;
+    pointer-events: auto;
 }
 
 .dot {
-    width: 3px;
-    height: 3px;
+    width: 4px;
+    height: 4px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.5);
     transition: background 0.25s ease;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 .dot.active {
@@ -236,8 +238,8 @@ a {
 }
 
 .service-icon-wrapper {
-    width: 46px;
-    height: 30px;
+    width: 54px;
+    height: 36px;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -245,30 +247,30 @@ a {
 }
 
 .service-icon {
-    height: 27px;
+    height: 32px;
     width: auto;
     object-fit: contain;
     display: block;
 }
 
 .service-icon--badged {
-    height: 32px;
+    height: 38px;
     width: auto;
 }
 
 img[alt="Магазин"] {
-    transform: translate(6px, 1px);
+    transform: translate(7px, 1px);
 }
 
 img[alt="Travel"] {
-    transform: translate(8px, 1px);
+    transform: translate(9px, 1px);
 }
 
 .service-label {
-    font-size: 13px;
+    font-size: 14px;
     color: #1C1C1E;
     text-align: center;
-    line-height: 15px;
+    line-height: 17px;
     font-weight: 400;
     letter-spacing: -0.1px;
 }
@@ -292,7 +294,7 @@ img[alt="Travel"] {
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0 20px;
-    gap: 30px;
+    gap: 12px;
     scrollbar-width: none;
     -ms-overflow-style: none;
     cursor: grab;
@@ -308,14 +310,14 @@ img[alt="Travel"] {
     width: max-content;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
 }
 
 .promo-card {
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 42px;
+    gap: 8px;
+    height: 54px;
     cursor: pointer;
     padding-right: 0;
     width: max-content;
@@ -326,8 +328,8 @@ img[alt="Travel"] {
 }
 
 .promo-icon-wrap {
-    width: 44px;
-    height: 35px;
+    width: 66px;
+    height: 52px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -335,8 +337,8 @@ img[alt="Travel"] {
 }
 
 .promo-icon {
-    width: 44px;
-    height: 35px;
+    width: 66px;
+    height: 52px;
     object-fit: contain;
     display: block;
 }
@@ -350,18 +352,18 @@ img[alt="Travel"] {
 }
 
 .promo-title {
-    font-size: 16.5px;
+    font-size: 17.5px;
     font-weight: 400;
     color: #1C1C1E;
-    line-height: 21px;
+    line-height: 22px;
     white-space: nowrap;
 }
 
 .promo-subtitle {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 400;
     color: #9A9A9E;
-    line-height: 17px;
+    line-height: 18px;
     white-space: nowrap;
 }
 
