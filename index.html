@@ -2,9 +2,14 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Kaspi.kz</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
     <div class="app">
@@ -197,7 +202,7 @@
                 <img src="SVG/home.svg" alt="" class="nav-icon">
                 <span>Главная</span>
             </a>
-            <a href="#" class="nav-item">
+            <a href="#" class="nav-item" id="navQR">
                 <img src="SVG/qr.svg" alt="" class="nav-icon">
                 <span>Kaspi QR</span>
             </a>
@@ -212,6 +217,71 @@
         </nav>
     </div>
 
-    <script src="script.js"></script>
+    <!-- Kaspi QR Overlay -->
+    <div class="qr-overlay" id="qrOverlay">
+        <!-- Camera area -->
+        <div class="qr-camera">
+            <video id="qrVideo" class="qr-video" autoplay playsinline muted></video>
+            <div class="qr-header">
+                <span class="qr-title-text">Kaspi QR</span>
+                <button class="qr-close-btn" id="qrClose" aria-label="Закрыть">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M1 1L11 11M11 1L1 11" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="qr-scan-text">Сканируйте QR-код</p>
+            <div class="qr-frame">
+                <svg class="qr-corner tl" viewBox="0 0 48 48" fill="none">
+                    <path d="M44 3H14C7.92487 3 3 7.92487 3 14V44" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner tr" viewBox="0 0 48 48" fill="none">
+                    <path d="M4 3H34C40.0751 3 45 7.92487 45 14V44" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner bl" viewBox="0 0 48 48" fill="none">
+                    <path d="M44 45H14C7.92487 45 3 40.0751 3 34V4" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner br" viewBox="0 0 48 48" fill="none">
+                    <path d="M4 45H34C40.0751 45 45 40.0751 45 34V4" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <button class="qr-torch-btn" id="qrTorch" type="button" aria-label="Фонарик">
+                <img src="SVG/flashlight.svg" alt="" class="qr-torch-icon">
+            </button>
+        </div>
+
+        <!-- Bottom Sheet -->
+        <div class="qr-sheet" id="qrSheet">
+            <div class="qr-sheet-handle-wrap">
+                <div class="qr-sheet-handle"></div>
+            </div>
+            <h2 class="qr-sheet-title">Оформить онлайн</h2>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/09_rassrochka_0_0_24.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Рассрочка 0-0-24</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/13_rassrochka_0_0_12.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Рассрочка 0-0-12</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/14_kredit_na_pokupki.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Кредит на Покупки</span>
+                    <span class="qr-item-sub">Купить в кредит или Рассрочка 0%</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+    <script src="script.js?v=10"></script>
 </body>
 </html>
