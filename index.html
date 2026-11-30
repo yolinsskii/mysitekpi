@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kaspi.kz</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Верхняя панель поиска -->
+        <header class="search-bar">
+            <div class="search-input">
+                <img src="SVG/search.svg" alt="" class="search-icon">
+                <input type="text" placeholder="Поиск по Kaspi.kz" aria-label="Поиск">
+                <button class="camera-btn" type="button" aria-label="Поиск по фото">
+                    <img src="SVG/camera.svg" alt="" class="camera-icon">
+                </button>
+            </div>
+            <button class="cart-btn" type="button" aria-label="Корзина">
+                <img src="SVG/cart.svg" alt="Корзина" class="cart-icon">
+            </button>
+        </header>
+
+        <!-- Скроллируемый контент -->
+        <main class="content">
+            <!-- Карусель баннеров -->
+            <section class="banner-section">
+                <div class="banner-slider" id="bannerSlider">
+                    <div class="banner-track" id="bannerTrack">
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_01.png" alt="День рождения Kaspi Магазина" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_02.png" alt="Мебель на кухню" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_03.png" alt="Баннер 3" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_04.png" alt="Баннер 4" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_05.png" alt="Баннер 5" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_06.png" alt="Баннер 6" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_07.png" alt="Баннер 7" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_08.png" alt="Баннер 8" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/kaspi_card_09.png" alt="Баннер 9" draggable="false">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Блок быстрых действий (2x4) -->
+            <section class="services-grid">
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/01_magazin.svg" alt="Магазин" class="service-icon service-icon--badged">
+                    </div>
+                    <span class="service-label">Магазин</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/02_moi_bank.svg" alt="Мой Банк" class="service-icon">
+                    </div>
+                    <span class="service-label">Мой Банк</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/03_platezhi.svg" alt="Платежи" class="service-icon">
+                    </div>
+                    <span class="service-label">Платежи</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/04_perevody.svg" alt="Переводы" class="service-icon">
+                    </div>
+                    <span class="service-label">Переводы</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/05_magnum.svg" alt="Magnum" class="service-icon">
+                    </div>
+                    <span class="service-label">Magnum</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/06_travel.svg" alt="Travel" class="service-icon service-icon--badged">
+                    </div>
+                    <span class="service-label">Travel</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/07_gosuslugi.svg" alt="Госуслуги" class="service-icon">
+                    </div>
+                    <span class="service-label">Госуслуги</span>
+                </a>
+                <a href="#" class="service-item">
+                    <div class="service-icon-wrapper">
+                        <img src="SVG/08_rabota.svg" alt="Работа" class="service-icon">
+                    </div>
+                    <span class="service-label">Работа</span>
+                </a>
+            </section>
+
+            <!-- Разделитель -->
+            <div class="divider"></div>
+
+            <!-- Блок финансовых предложений (горизонтальный скролл, 2 ряда) -->
+            <section class="promo-cards">
+                <div class="promo-scroll" id="promoScroll">
+                    <!-- Колонка 1 -->
+                    <div class="promo-column">
+                        <div class="promo-card">
+                            <div class="promo-icon-wrap">
+                                <img src="SVG/09_rassrochka_0_0_24.svg" alt="Рассрочка 0-0-24" class="promo-icon">
+                            </div>
+                            <div class="promo-text">
+                                <span class="promo-title">Рассрочка 0-0-24</span>
+                            </div>
+                        </div>
+                        <div class="promo-card">
+                            <div class="promo-icon-wrap">
+                                <img src="SVG/10_kredit_nalichnymi.svg" alt="Кредит Наличными" class="promo-icon">
+                            </div>
+                            <div class="promo-text">
+                                <span class="promo-title">Кредит Наличными</span>
+                                <span class="promo-title">до 2,2 млн ₸</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Колонка 2 -->
+                    <div class="promo-column">
+                        <div class="promo-card">
+                            <div class="promo-icon-wrap">
+                                <img src="SVG/11_nakopitelny_deposit.svg" alt="Накопительный Депозит" class="promo-icon">
+                            </div>
+                            <div class="promo-text">
+                                <span class="promo-title">Накопительный</span>
+                                <span class="promo-title">Депозит <span class="promo-badge yellow">18%</span></span>
+                            </div>
+                        </div>
+                        <div class="promo-card">
+                            <div class="promo-icon-wrap">
+                                <img src="SVG/12_kaspi_deposit.svg" alt="Депозит 15%" class="promo-icon">
+                            </div>
+                            <div class="promo-text">
+                                <span class="promo-title">Депозит 15%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Колонка 3 -->
+                    <div class="promo-column">
+                        <div class="promo-card">
+                            <div class="promo-icon-wrap">
+                                <img src="SVG/13_rassrochka_0_0_12.svg" alt="Рассрочка 0-0-12" class="promo-icon">
+                            </div>
+                            <div class="promo-text">
+                                <span class="promo-title">Рассрочка 0-0-12</span>
+                            </div>
+                        </div>
+                        <div class="promo-card">
+                            <div class="promo-icon-wrap">
+                                <img src="SVG/14_kredit_na_pokupki.svg" alt="Кредит на Покупки" class="promo-icon">
+                            </div>
+                            <div class="promo-text">
+                                <span class="promo-title">Кредит на Покупки</span>
+                                <span class="promo-subtitle">Кредит или Рассрочка 0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Вы недавно смотрели -->
+            <section class="recently-viewed">
+                <h3 class="section-title">Вы недавно смотрели</h3>
+                <div class="recently-placeholder"></div>
+            </section>
+        </main>
+
+        <!-- Нижняя навигационная панель -->
+        <nav class="bottom-nav">
+            <a href="#" class="nav-item active">
+                <img src="SVG/home.svg" alt="" class="nav-icon">
+                <span>Главная</span>
+            </a>
+            <a href="#" class="nav-item">
+                <img src="SVG/qr.svg" alt="" class="nav-icon">
+                <span>Kaspi QR</span>
+            </a>
+            <a href="#" class="nav-item">
+                <img src="SVG/chat.svg" alt="" class="nav-icon">
+                <span>Сообщения</span>
+            </a>
+            <a href="#" class="nav-item">
+                <img src="SVG/menu.svg" alt="" class="nav-icon">
+                <span>Сервисы</span>
+            </a>
+        </nav>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
