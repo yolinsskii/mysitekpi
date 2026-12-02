@@ -1,3 +1,34 @@
+// === SPLASH SCREEN (1s) + SKELETON LOADING ===
+(function() {
+    const splash   = document.getElementById('splashScreen');
+    const skeleton = document.getElementById('skeletonView');
+    const real     = document.getElementById('realContent');
+
+    if (!splash || !skeleton || !real) return;
+
+    // 1. Показываем лого 1 секунду
+    setTimeout(() => {
+        splash.classList.add('hide');
+        setTimeout(() => {
+            splash.style.display = 'none';
+        }, 260);
+
+        // 2. Показываем скелетон с фейдом слева направо ~1.1 сек
+        setTimeout(() => {
+            skeleton.classList.add('hide');
+            setTimeout(() => {
+                skeleton.style.display = 'none';
+                real.classList.add('visible');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        real.classList.add('fade-in');
+                    });
+                });
+            }, 180);
+        }, 1100);
+    }, 1000);
+})();
+
 // === BANNER SLIDER (smooth finger-following swipe) ===
 (function() {
     const track = document.getElementById('bannerTrack');
@@ -251,6 +282,7 @@
     const sheet    = document.getElementById('qrSheet');
     const torchBtn = document.getElementById('qrTorch');
     const qrVideo  = document.getElementById('qrVideo');
+    const themeMeta = document.getElementById('themeColorMeta');
 
     if (!overlay || !navQR || !sheet) return;
 
@@ -541,12 +573,14 @@
         overlay.style.transition = 'transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)';
         overlay.style.transform  = 'translateY(0)';
         overlay.classList.add('open');
+        if (themeMeta) themeMeta.setAttribute('content', '#000000');
         startCamera();
     }
 
     function closeQR() {
         stopSpring();
         stopCamera();
+        if (themeMeta) themeMeta.setAttribute('content', '#ffffff');
         overlay.style.transition = 'transform 0.42s cubic-bezier(0.32, 0.72, 0, 1)';
         overlay.style.transform  = 'translateY(100%)';
         setTimeout(() => {

@@ -40,6 +40,180 @@ a {
     overflow: hidden;
 }
 
+/* === SPLASH SCREEN === */
+.splash-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: 472px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.25s ease;
+}
+
+.splash-screen.hide {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.splash-logo {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    display: block;
+}
+
+/* === SKELETON LOADING === */
+.real-content {
+    display: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.real-content.visible {
+    display: block;
+}
+
+.real-content.fade-in {
+    opacity: 1;
+}
+
+.skeleton-view {
+    padding-top: 2px;
+    transition: opacity 0.2s ease;
+}
+
+.skeleton-view.hide {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sk-box {
+    background: linear-gradient(90deg, #EAEAEA 20%, #F7F7F7 50%, #EAEAEA 80%);
+    background-size: 200% 100%;
+    animation: skShimmer 1.15s infinite linear;
+}
+
+@keyframes skShimmer {
+    0%   { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+.sk-banners {
+    display: flex;
+    gap: 12px;
+    padding: 0 20px;
+    overflow: hidden;
+}
+
+.sk-banner-card {
+    flex: 0 0 175px;
+    height: 112px;
+    border-radius: 14px;
+}
+
+.sk-banner-peek {
+    flex: 0 0 80px;
+    height: 112px;
+    border-radius: 14px;
+}
+
+.sk-services {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 22px 10px 10px;
+    row-gap: 18px;
+}
+
+.sk-service-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.sk-srv-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+
+.sk-srv-text {
+    width: 72px;
+    height: 14px;
+    border-radius: 5px;
+}
+
+.sk-promos {
+    padding: 28px 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    overflow: hidden;
+}
+
+.sk-promo-row {
+    display: flex;
+    gap: 28px;
+}
+
+.sk-promo-bar {
+    flex: 0 0 195px;
+    height: 16px;
+    border-radius: 6px;
+}
+
+.sk-promo-bar-2 {
+    flex: 0 0 180px;
+}
+
+.sk-recent {
+    padding: 36px 20px 24px;
+    overflow: hidden;
+}
+
+.sk-recent-title {
+    width: 74%;
+    height: 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+}
+
+.sk-recent-cards {
+    display: flex;
+    gap: 14px;
+}
+
+.sk-product {
+    flex: 0 0 152px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sk-product-img {
+    width: 152px;
+    height: 112px;
+    border-radius: 14px;
+    margin-bottom: 6px;
+}
+
+.sk-product-line {
+    width: 100%;
+    height: 14px;
+    border-radius: 5px;
+}
+
+.sk-product-line.short {
+    width: 58%;
+}
+
 /* === SEARCH BAR === */
 .search-bar {
     display: flex;
@@ -481,8 +655,10 @@ img[alt="Travel"] {
 }
 
 .qr-overlay {
-    position: absolute;
+    position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
+    max-width: 472px;
+    margin: 0 auto;
     z-index: 200;
     display: flex;
     flex-direction: column;
@@ -491,6 +667,7 @@ img[alt="Travel"] {
     will-change: transform;
     pointer-events: none;
     overflow: hidden;
+    background: #000000;
 }
 
 .qr-overlay.open {

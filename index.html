@@ -3,16 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#ffffff" id="themeColorMeta">
     <title>Kaspi.kz</title>
     <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
     <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=11">
+    <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
     <div class="app">
+        <!-- Сплэш-экран (1 сек) -->
+        <div class="splash-screen" id="splashScreen">
+            <img src="load.png" alt="Kaspi.kz" class="splash-logo">
+        </div>
+
         <!-- Верхняя панель поиска -->
         <header class="search-bar">
             <div class="search-input">
@@ -29,6 +37,59 @@
 
         <!-- Скроллируемый контент -->
         <main class="content">
+            <!-- Скелетон загрузки -->
+            <div class="skeleton-view" id="skeletonView">
+                <div class="sk-banners">
+                    <div class="sk-box sk-banner-card"></div>
+                    <div class="sk-box sk-banner-card"></div>
+                    <div class="sk-box sk-banner-peek"></div>
+                </div>
+                <div class="sk-services">
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                    <div class="sk-service-item"><div class="sk-box sk-srv-icon"></div><div class="sk-box sk-srv-text"></div></div>
+                </div>
+                <div class="sk-promos">
+                    <div class="sk-promo-row">
+                        <div class="sk-box sk-promo-bar"></div>
+                        <div class="sk-box sk-promo-bar sk-promo-bar-2"></div>
+                    </div>
+                    <div class="sk-promo-row">
+                        <div class="sk-box sk-promo-bar"></div>
+                        <div class="sk-box sk-promo-bar sk-promo-bar-2"></div>
+                    </div>
+                </div>
+                <div class="sk-recent">
+                    <div class="sk-box sk-recent-title"></div>
+                    <div class="sk-recent-cards">
+                        <div class="sk-product">
+                            <div class="sk-box sk-product-img"></div>
+                            <div class="sk-box sk-product-line"></div>
+                            <div class="sk-box sk-product-line short"></div>
+                            <div class="sk-box sk-product-line"></div>
+                        </div>
+                        <div class="sk-product">
+                            <div class="sk-box sk-product-img"></div>
+                            <div class="sk-box sk-product-line"></div>
+                            <div class="sk-box sk-product-line short"></div>
+                            <div class="sk-box sk-product-line"></div>
+                        </div>
+                        <div class="sk-product sk-product-peek">
+                            <div class="sk-box sk-product-img"></div>
+                            <div class="sk-box sk-product-line"></div>
+                            <div class="sk-box sk-product-line short"></div>
+                            <div class="sk-box sk-product-line"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="real-content" id="realContent">
             <!-- Карусель баннеров -->
             <section class="banner-section">
                 <div class="banner-slider" id="bannerSlider">
@@ -194,6 +255,7 @@
                 <h3 class="section-title">Вы недавно смотрели</h3>
                 <div class="recently-placeholder"></div>
             </section>
+            </div>
         </main>
 
         <!-- Нижняя навигационная панель -->
@@ -282,6 +344,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-    <script src="script.js?v=10"></script>
+    <script src="script.js?v=12"></script>
 </body>
 </html>
