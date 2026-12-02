@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff">
+    <title>Удостоверение личности — Kaspi.kz</title>
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=26">
+</head>
+<body>
+    <div class="app id-app">
+        <!-- Предзагрузка 1.5 сек (eGov + Kaspi) -->
+        <div class="id-splash" id="idSplash">
+            <a href="gosuslugi.html" class="id-splash-close" aria-label="Закрыть">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M2 2L14 14M14 2L2 14" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </a>
+            <div class="id-splash-logos">
+                <img src="gos_ico/egov.png" alt="eGov" class="id-splash-egov">
+                <span class="id-splash-plus">+</span>
+                <img src="load.png" alt="Kaspi.kz" class="id-splash-kaspi">
+            </div>
+            <p class="id-splash-footer">При поддержке Министерства<br>цифрового развития</p>
+        </div>
+
+        <!-- Основной экран (въезжает справа налево после предзагрузки 1.5с) -->
+        <div class="id-main-view" id="idMainView">
+        <!-- Шапка и переключатель Документ / Реквизиты -->
+        <header class="id-top">
+            <div class="gos-navbar">
+                <a href="gosuslugi.html" class="gos-back-btn" aria-label="Назад">
+                    <svg width="11" height="20" viewBox="0 0 11 20" fill="none">
+                        <path d="M9.5 1.5L1.5 10L9.5 18.5" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </a>
+                <h1 class="gos-title">Удостоверение личности</h1>
+                <label class="id-edit-pdf-btn" for="idPdfInput" aria-label="Загрузить PDF">
+                    <input type="file" id="idPdfInput" accept="application/pdf,.pdf" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </label>
+            </div>
+
+            <div class="gos-segmented" id="idSegmented">
+                <span class="gos-seg-slider"></span>
+                <button type="button" class="gos-seg-btn active" data-tab="doc">Документ</button>
+                <button type="button" class="gos-seg-btn" data-tab="req">Реквизиты</button>
+            </div>
+        </header>
+
+        <!-- Скроллируемые вкладки -->
+        <main class="content id-content">
+            <div class="gos-tabs-viewport">
+                <div class="gos-tabs-track" id="idTabsTrack">
+                    <!-- Вкладка 1: Документ -->
+                    <div class="gos-tab-pane id-doc-pane">
+                        <!-- Область отображения загруженного PDF -->
+                        <div class="id-pdf-viewer" id="idPdfViewer">
+                            <label class="id-pdf-empty" for="idPdfInput">
+                                <span>Нажмите, чтобы загрузить PDF удостоверения</span>
+                            </label>
+                        </div>
+
+                        <div class="id-actions-divider"></div>
+
+                        <!-- Кнопки действий -->
+                        <div class="id-actions">
+                            <button type="button" class="id-btn-primary" id="idPresentBtn">
+                                <img src="SVG/qr.svg" alt="" class="id-qr-white-icon">
+                                <span>Предъявить документ</span>
+                            </button>
+                            <button type="button" class="id-btn-outline" id="idShareDocBtn">
+                                <img src="gos_ico/share.png" alt="" class="id-share-icon">
+                                <span>Отправить документ</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка 2: Реквизиты -->
+                    <div class="gos-tab-pane id-req-pane">
+                        <div class="id-req-empty" id="idReqEmpty">Загрузите PDF документа, чтобы отобразить реквизиты</div>
+                        <div class="id-req-list" id="idReqList">
+                            <div class="id-req-row" data-field="fio">
+                                <div class="id-req-body">
+                                    <span class="id-req-label">ФИО</span>
+                                    <span class="id-req-value" data-val="fio"></span>
+                                </div>
+                                <button type="button" class="id-copy-btn" data-copy="fio" aria-label="Копировать ФИО">
+                                    <img src="gos_ico/copy.png" alt="" class="id-copy-icon">
+                                </button>
+                            </div>
+                            <div class="id-req-row" data-field="iin">
+                                <div class="id-req-body">
+                                    <span class="id-req-label">ИИН</span>
+                                    <span class="id-req-value" data-val="iin"></span>
+                                </div>
+                                <button type="button" class="id-copy-btn" data-copy="iin" aria-label="Копировать ИИН">
+                                    <img src="gos_ico/copy.png" alt="" class="id-copy-icon">
+                                </button>
+                            </div>
+                            <div class="id-req-row" data-field="birthDate">
+                                <div class="id-req-body">
+                                    <span class="id-req-label">Дата рождения</span>
+                                    <span class="id-req-value" data-val="birthDate"></span>
+                                </div>
+                                <button type="button" class="id-copy-btn" data-copy="birthDate" aria-label="Копировать дату рождения">
+                                    <img src="gos_ico/copy.png" alt="" class="id-copy-icon">
+                                </button>
+                            </div>
+                            <div class="id-req-row" data-field="docNumber">
+                                <div class="id-req-body">
+                                    <span class="id-req-label">Номер документа</span>
+                                    <span class="id-req-value" data-val="docNumber"></span>
+                                </div>
+                                <button type="button" class="id-copy-btn" data-copy="docNumber" aria-label="Копировать номер документа">
+                                    <img src="gos_ico/copy.png" alt="" class="id-copy-icon">
+                                </button>
+                            </div>
+                            <div class="id-req-row" data-field="issueDate">
+                                <div class="id-req-body">
+                                    <span class="id-req-label">Дата выдачи</span>
+                                    <span class="id-req-value" data-val="issueDate"></span>
+                                </div>
+                                <button type="button" class="id-copy-btn" data-copy="issueDate" aria-label="Копировать дату выдачи">
+                                    <img src="gos_ico/copy.png" alt="" class="id-copy-icon">
+                                </button>
+                            </div>
+                            <div class="id-req-row" data-field="expiryDate">
+                                <div class="id-req-body">
+                                    <span class="id-req-label">Срок действия</span>
+                                    <span class="id-req-value" data-val="expiryDate"></span>
+                                </div>
+                                <button type="button" class="id-copy-btn" data-copy="expiryDate" aria-label="Копировать срок действия">
+                                    <img src="gos_ico/copy.png" alt="" class="id-copy-icon">
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="id-req-footer" id="idReqFooter">
+                            <button type="button" class="id-btn-outline" id="idShareReqBtn">
+                                <img src="gos_ico/share.png" alt="" class="id-share-icon">
+                                <span>Отправить реквизиты</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div class="id-toast" id="idToast">Скопировано</div>
+        </div>
+
+        <!-- Оверлей загрузки (спиннер 0.25с) -->
+        <div class="id-loader-overlay" id="idLoaderOverlay">
+            <div class="id-spinner"></div>
+        </div>
+
+        <!-- Затемнение и выдвижная панель QR «Предъявить документ» -->
+        <div class="id-present-backdrop" id="idPresentBackdrop"></div>
+        <div class="id-present-sheet" id="idPresentSheet">
+            <div class="id-present-head">
+                <h2 class="id-present-title">Удостоверение личности</h2>
+                <button type="button" class="id-present-close" id="idPresentClose" aria-label="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M2 2L14 14M14 2L2 14" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="id-present-sub">Покажите QR-код сотруднику</p>
+            <div class="id-present-qr" id="idPresentQr"></div>
+            <p class="id-present-code-lbl">или скажите код</p>
+            <div class="id-present-code" id="idPresentCode">464826</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+    <script src="script.js?v=25"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=18">
+    <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
     <div class="app gos-app">
@@ -29,6 +29,7 @@
 
             <!-- Переключатель Все услуги / Мои заявки -->
             <div class="gos-segmented" id="gosSegmented">
+                <span class="gos-seg-slider"></span>
                 <button type="button" class="gos-seg-btn active" data-tab="all">Все услуги</button>
                 <button type="button" class="gos-seg-btn" data-tab="requests">Мои заявки</button>
             </div>
@@ -44,15 +45,52 @@
 
         <!-- Скроллируемый контент -->
         <main class="content gos-content">
+            <!-- Скелетон загрузки Госуслуг -->
+            <div class="gos-skeleton-view" id="gosSkeleton">
+                <div class="gos-section-gap"></div>
+                <div class="gos-sk-docs">
+                    <div class="sk-box gos-sk-doc"></div>
+                    <div class="sk-box gos-sk-doc"></div>
+                </div>
+                <div class="sk-box gos-sk-link"></div>
+                <div class="gos-section-gap"></div>
+                <div class="gos-sk-cats">
+                    <div class="gos-sk-cat"><div class="sk-box gos-sk-cat-icon"></div><div class="sk-box gos-sk-cat-text"></div></div>
+                    <div class="gos-sk-cat"><div class="sk-box gos-sk-cat-icon"></div><div class="sk-box gos-sk-cat-text"></div></div>
+                    <div class="gos-sk-cat"><div class="sk-box gos-sk-cat-icon"></div><div class="sk-box gos-sk-cat-text"></div></div>
+                    <div class="gos-sk-cat"><div class="sk-box gos-sk-cat-icon"></div><div class="sk-box gos-sk-cat-text"></div></div>
+                    <div class="gos-sk-cat"><div class="sk-box gos-sk-cat-icon"></div><div class="sk-box gos-sk-cat-text"></div></div>
+                </div>
+                <div class="gos-sk-services">
+                    <div class="sk-box gos-sk-heading"></div>
+                    <div class="gos-sk-row">
+                        <div class="sk-box gos-sk-circle"></div>
+                        <div class="gos-sk-lines"><div class="sk-box gos-sk-line"></div><div class="sk-box gos-sk-line sub"></div></div>
+                    </div>
+                    <div class="gos-sk-row">
+                        <div class="sk-box gos-sk-circle"></div>
+                        <div class="gos-sk-lines"><div class="sk-box gos-sk-line"></div></div>
+                    </div>
+                    <div class="gos-sk-row">
+                        <div class="sk-box gos-sk-circle"></div>
+                        <div class="gos-sk-lines"><div class="sk-box gos-sk-line"></div><div class="sk-box gos-sk-line sub"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="real-content" id="gosRealContent">
+            <div class="gos-tabs-viewport">
+            <div class="gos-tabs-track" id="gosTabsTrack">
+            <div class="gos-tab-pane">
             <div class="gos-section-gap"></div>
 
             <!-- Документы -->
             <section class="gos-docs-section">
                 <div class="gos-docs-row">
-                    <a href="#" class="gos-doc-card">
+                    <a href="idcard.html" class="gos-doc-card">
                         <img src="gos_ico/ID Card.png" alt="Удостоверение личности" class="gos-doc-img">
                     </a>
-                    <a href="#" class="gos-doc-card">
+                    <a href="passport.html" class="gos-doc-card">
                         <img src="gos_ico/Passport.png" alt="Паспорт гражданина РК" class="gos-doc-img">
                     </a>
                 </div>
@@ -147,6 +185,14 @@
                     </a>
                 </div>
             </section>
+            </div>
+            <div class="gos-tab-pane">
+                <div class="gos-section-gap"></div>
+                <div class="gos-requests-empty">У вас нет активных заявок</div>
+            </div>
+            </div>
+            </div>
+            </div>
         </main>
 
         <!-- Нижняя навигационная панель -->
@@ -233,6 +279,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-    <script src="script.js?v=14"></script>
+    <script src="script.js?v=23"></script>
 </body>
 </html>

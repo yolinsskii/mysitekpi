@@ -6,6 +6,14 @@
 
     if (!splash || !skeleton || !real) return;
 
+    // Если пользователь уже прошёл первичную загрузку (вернулся с Госуслуг) — не повторяем
+    if (sessionStorage.getItem('kaspi_loaded') === '1') {
+        splash.style.display = 'none';
+        skeleton.style.display = 'none';
+        real.classList.add('visible', 'fade-in');
+        return;
+    }
+
     // 1. Показываем лого 1 секунду
     setTimeout(() => {
         splash.classList.add('hide');
@@ -19,6 +27,7 @@
             setTimeout(() => {
                 skeleton.style.display = 'none';
                 real.classList.add('visible');
+                sessionStorage.setItem('kaspi_loaded', '1');
                 requestAnimationFrame(() => {
                     requestAnimationFrame(() => {
                         real.classList.add('fade-in');
@@ -673,18 +682,127 @@
     window.addEventListener('mouseup',   () =>  { if (isDragging) dragEnd(); });
 })();
 
+// === HELPER: FINGER-SWIPEABLE 2-TAB TRACK ===
+function enableSwipeTabs(segmented, tabsTrack) {
+    if (!segmented || !tabsTrack) return;
+    const segBtns = segmented.querySelectorAll('.gos-seg-btn');
+    const slider  = segmented.querySelector('.gos-seg-slider');
+    let currentTab = 0; // 0 = left, 1 = right
+
+    function setTab(idx, animate) {
+        currentTab = idx ? 1 : 0;
+        const isSecond = currentTab === 1;
+        segBtns.forEach((b, i) => b.classList.toggle('active', i === currentTab));
+        segmented.classList.toggle('requests', isSecond);
+        tabsTrack.classList.toggle('requests', isSecond);
+        tabsTrack.style.transition = animate ? 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)' : 'none';
+        tabsTrack.style.transform = isSecond ? 'translateX(-50%)' : 'translateX(0%)';
+        if (slider) {
+            slider.style.transition = animate ? 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1)' : 'none';
+            slider.style.transform = isSecond ? 'translateX(100%)' : 'translateX(0%)';
+        }
+    }
+
+    segBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => setTab(idx, true));
+    });
+
+    const viewport = tabsTrack.parentElement;
+    if (!viewport) return;
+
+    let startX = 0, startY = 0, dx = 0, isHoriz = null, dragging = false, t0 = 0;
+
+    viewport.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.gos-cats-scroll') || e.target.closest('input')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        dx = 0;
+        isHoriz = null;
+        dragging = true;
+        t0 = Date.now();
+        tabsTrack.style.transition = 'none';
+        if (slider) slider.style.transition = 'none';
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        const curX = e.touches[0].clientX;
+        const curY = e.touches[0].clientY;
+        const rawDx = curX - startX;
+        const rawDy = curY - startY;
+
+        if (isHoriz === null && (Math.abs(rawDx) > 6 || Math.abs(rawDy) > 6)) {
+            isHoriz = Math.abs(rawDx) > Math.abs(rawDy);
+        }
+        if (!isHoriz) return;
+        e.preventDefault();
+
+        const w = viewport.offsetWidth || 393;
+        // Ограничиваем и добавляем упругость на краях
+        let effDx = rawDx;
+        if ((currentTab === 0 && rawDx > 0) || (currentTab === 1 && rawDx < 0)) {
+            effDx = rawDx * 0.25;
+        }
+        dx = effDx;
+
+        const baseTrackPct = currentTab === 1 ? -50 : 0;
+        const deltaTrackPct = (effDx / (w * 2)) * 100;
+        tabsTrack.style.transform = `translateX(${baseTrackPct + deltaTrackPct}%)`;
+
+        if (slider) {
+            const baseSliderPct = currentTab === 1 ? 100 : 0;
+            const deltaSliderPct = (-effDx / w) * 100;
+            slider.style.transform = `translateX(${Math.max(-15, Math.min(115, baseSliderPct + deltaSliderPct))}%)`;
+        }
+    }, { passive: false });
+
+    function onEnd() {
+        if (!dragging) return;
+        dragging = false;
+        if (!isHoriz) return;
+
+        const w = viewport.offsetWidth || 393;
+        const elapsed = Date.now() - t0;
+        const flick = elapsed < 260 && Math.abs(dx) > 28;
+        const past = Math.abs(dx) > w * 0.25;
+
+        if (flick || past) {
+            if (dx < 0 && currentTab === 0) setTab(1, true);
+            else if (dx > 0 && currentTab === 1) setTab(0, true);
+            else setTab(currentTab, true);
+        } else {
+            setTab(currentTab, true);
+        }
+    }
+
+    viewport.addEventListener('touchend', onEnd, { passive: true });
+    viewport.addEventListener('touchcancel', onEnd, { passive: true });
+}
+
 // === GOSUSLUGI PAGE INTERACTIONS ===
 (function() {
-    const segmented = document.getElementById('gosSegmented');
-    if (segmented) {
-        const segBtns = segmented.querySelectorAll('.gos-seg-btn');
-        segBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                segBtns.forEach((b) => b.classList.remove('active'));
-                btn.classList.add('active');
-            });
-        });
+    // Анимация фейда скелетона при открытии Госуслуг
+    const gosSkeleton = document.getElementById('gosSkeleton');
+    const gosReal     = document.getElementById('gosRealContent');
+    if (gosSkeleton && gosReal) {
+        setTimeout(() => {
+            gosSkeleton.classList.add('hide');
+            setTimeout(() => {
+                gosSkeleton.style.display = 'none';
+                gosReal.classList.add('visible');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        gosReal.classList.add('fade-in');
+                    });
+                });
+            }, 180);
+        }, 650);
     }
+
+    // Плавный переключатель Все услуги / Мои заявки + свайп пальцем
+    const segmented = document.getElementById('gosSegmented');
+    const tabsTrack = document.getElementById('gosTabsTrack');
+    enableSwipeTabs(segmented, tabsTrack);
 
     const catsScroll = document.getElementById('gosCatsScroll');
     if (catsScroll) {
@@ -725,4 +843,631 @@
             catsScroll.scrollLeft = startScroll - walk;
         });
     }
+})();
+
+// === ID CARD PAGE (1.5s slide splash, live PDF editing, present QR, share PDF) ===
+(function() {
+    const idSplash   = document.getElementById('idSplash');
+    const idMainView = document.getElementById('idMainView');
+    const segmented  = document.getElementById('idSegmented');
+    const tabsTrack  = document.getElementById('idTabsTrack');
+    const reqList    = document.getElementById('idReqList');
+    const pdfInput   = document.getElementById('idPdfInput');
+    const pdfViewer  = document.getElementById('idPdfViewer');
+    const loader     = document.getElementById('idLoaderOverlay');
+    const presentBtn = document.getElementById('idPresentBtn');
+    const backdrop   = document.getElementById('idPresentBackdrop');
+    const presentSheet = document.getElementById('idPresentSheet');
+    const presentClose = document.getElementById('idPresentClose');
+    const presentQr  = document.getElementById('idPresentQr');
+    const presentCode = document.getElementById('idPresentCode');
+    const toast      = document.getElementById('idToast');
+
+    if (!segmented || !tabsTrack || !reqList) return;
+
+    const isPassport = document.body.dataset.docType === 'passport';
+    const docLabel   = isPassport ? 'Паспорт гражданина РК' : 'Удостоверение личности';
+    const STORAGE_KEY = isPassport ? 'kaspi_passport_data_v2' : 'kaspi_idcard_data_v4';
+    const defaultData = {
+        fio: '',
+        iin: '',
+        birthDate: '',
+        docNumber: '',
+        issueDate: '',
+        expiryDate: '',
+        pdfPages: [],
+        pdfOriginal: null,
+        pdfBoxes: {},
+        pdfBase64: '',
+        pdfName: ''
+    };
+
+    let idData = { ...defaultData };
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) idData = { ...defaultData, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function saveData() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(idData));
+        } catch (e) {}
+    }
+
+    function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    // 1. Предзагрузка 1.5 сек со слайдом документа справа налево
+    if (idSplash && idMainView) {
+        setTimeout(() => {
+            idSplash.classList.add('slide-out');
+            idMainView.classList.add('slide-in');
+            setTimeout(() => { idSplash.style.display = 'none'; }, 340);
+        }, 1500);
+    } else if (idSplash) {
+        setTimeout(() => { idSplash.style.display = 'none'; }, 1500);
+    }
+
+    // 2. Плавное переключение Документ / Реквизиты + свайп пальцем
+    enableSwipeTabs(segmented, tabsTrack);
+
+    // Получаем текущие значения полей для патчинга поверх PDF
+    function getFieldValuesMap() {
+        const parts = (idData.fio || '').trim().split(/\s+/);
+        return {
+            lastName:   (parts[0] || '').toUpperCase(),
+            firstName:  (parts[1] || '').toUpperCase(),
+            middleName: (parts.slice(2).join(' ') || '').toUpperCase(),
+            birthDate:  idData.birthDate || '',
+            iin:        idData.iin || '',
+            docNumber:  idData.docNumber || '',
+            dateRange:  `${idData.issueDate || ''} - ${idData.expiryDate || ''}`,
+            issueDate:  idData.issueDate || '',
+            expiryDate: idData.expiryDate || ''
+        };
+    }
+
+    // Рисует страницу PDF + перерисовывает изменённые реквизиты прямо на документе
+    function renderPdfPageWithEdits(pageSrc, pageIdx, imgEl) {
+        const boxes = idData.pdfBoxes || {};
+        const orig  = idData.pdfOriginal || {};
+        const curr  = getFieldValuesMap();
+
+        const changedKeys = Object.keys(boxes).filter((k) => {
+            const b = boxes[k];
+            return b && b.pageIdx === pageIdx && orig[k] !== undefined && curr[k] !== orig[k];
+        });
+
+        if (changedKeys.length === 0) {
+            imgEl.src = pageSrc;
+            return;
+        }
+
+        const baseImg = new Image();
+        baseImg.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = baseImg.width;
+            canvas.height = baseImg.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(baseImg, 0, 0);
+
+            changedKeys.forEach((k) => {
+                const b = boxes[k];
+                const x = Math.round(b.xPct * canvas.width);
+                const y = Math.round(b.yPct * canvas.height);
+                const w = Math.max(40, Math.round(b.wPct * canvas.width));
+                const h = Math.max(14, Math.round(b.hPct * canvas.height));
+
+                // Бесшовная интерполяция фона по каждому столбцу (сверху вниз), чтобы не было видно прямоугольника
+                const padX = 2;
+                const rx = Math.max(0, x - padX);
+                const rw = Math.min(canvas.width - rx, w + 14);
+                const topY = Math.max(0, y - 3);
+                const botY = Math.min(canvas.height - 1, y + h + 2);
+
+                const topRow = ctx.getImageData(rx, topY, rw, 1).data;
+                const botRow = ctx.getImageData(rx, botY, rw, 1).data;
+                const patchH = botY - topY;
+                const patch = ctx.createImageData(rw, patchH);
+                for (let py = 0; py < patchH; py++) {
+                    const t = patchH > 1 ? py / (patchH - 1) : 0;
+                    for (let px = 0; px < rw; px++) {
+                        const i4 = px * 4;
+                        const o4 = (py * rw + px) * 4;
+                        patch.data[o4]     = Math.round(topRow[i4]     * (1 - t) + botRow[i4]     * t);
+                        patch.data[o4 + 1] = Math.round(topRow[i4 + 1] * (1 - t) + botRow[i4 + 1] * t);
+                        patch.data[o4 + 2] = Math.round(topRow[i4 + 2] * (1 - t) + botRow[i4 + 2] * t);
+                        patch.data[o4 + 3] = 255;
+                    }
+                }
+                ctx.putImageData(patch, rx, topY);
+
+                // На паспорте — жирный Tahoma (700), на удостоверении личности — обычный (400)
+                const fontSize = Math.max(11, Math.round(b.hPct * canvas.height * 0.87));
+                const fontWeight = isPassport ? '700' : '400';
+                ctx.save();
+                ctx.font = `${fontWeight} ${fontSize}px Tahoma, Geneva, Verdana, sans-serif`;
+                ctx.fillStyle = isPassport ? '#111111' : '#141414';
+                ctx.textBaseline = 'top';
+                ctx.fillText(curr[k] || '', x, y + Math.round(h * 0.05));
+                ctx.restore();
+            });
+
+            imgEl.src = canvas.toDataURL('image/png');
+        };
+        baseImg.src = pageSrc;
+    }
+
+    // 3. Отображение загруженного PDF целиком + обновление Реквизитов
+    const reqEmpty  = document.getElementById('idReqEmpty');
+    const reqFooter = document.getElementById('idReqFooter');
+
+    function renderAll() {
+        const hasPdf = Array.isArray(idData.pdfPages) && idData.pdfPages.length > 0;
+
+        if (pdfViewer && hasPdf) {
+            pdfViewer.innerHTML = '';
+            idData.pdfPages.forEach((src, idx) => {
+                const img = document.createElement('img');
+                img.alt = `Страница ${idx + 1}`;
+                img.className = 'id-pdf-page-img';
+                pdfViewer.appendChild(img);
+                renderPdfPageWithEdits(src, idx, img);
+            });
+        }
+
+        if (reqEmpty) reqEmpty.style.display = hasPdf ? 'none' : 'block';
+        if (reqList)  reqList.style.display  = hasPdf ? 'flex' : 'none';
+        if (reqFooter) reqFooter.style.display = hasPdf ? 'block' : 'none';
+
+        if (hasPdf) {
+            ['fio', 'iin', 'birthDate', 'docNumber', 'issueDate', 'expiryDate'].forEach((key) => {
+                const valEl = reqList.querySelector(`.id-req-value[data-val="${key}"]`);
+                if (valEl) valEl.textContent = idData[key] || '';
+            });
+        }
+    }
+
+    renderAll();
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(renderAll);
+    }
+
+    // 4. Редактирование реквизитов нажатием + копирование
+    reqList.querySelectorAll('.id-req-row').forEach((row) => {
+        const field = row.dataset.field;
+        const valEl = row.querySelector('.id-req-value');
+        const copyBtn = row.querySelector('.id-copy-btn');
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const text = idData[field] || '';
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(() => {});
+                }
+                showToast('Скопировано');
+            });
+        }
+
+        row.addEventListener('click', () => {
+            if (!valEl || row.querySelector('.id-req-input')) return;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'id-req-input';
+            input.value = idData[field] || '';
+            valEl.style.display = 'none';
+            valEl.parentNode.appendChild(input);
+            input.focus();
+            input.select();
+
+            function commit() {
+                const nextVal = input.value.trim();
+                if (nextVal) {
+                    idData[field] = nextVal;
+                    saveData();
+                }
+                input.remove();
+                valEl.style.display = '';
+                renderAll();
+            }
+
+            input.addEventListener('blur', commit);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    input.blur();
+                } else if (e.key === 'Escape') {
+                    input.remove();
+                    valEl.style.display = '';
+                }
+            });
+        });
+    });
+
+    // 5. Импорт и рендер всего PDF + сохранение координат полей для живого редактирования
+    function parsePdfText(text) {
+        const clean = text.replace(/\s+/g, ' ').trim();
+
+        const iinMatch = clean.match(/\b\d{12}\b/);
+        if (iinMatch) idData.iin = iinMatch[0];
+
+        const passportNumMatch = clean.match(/\b[A-Z]\d{7,9}\b/);
+        if (isPassport && passportNumMatch) {
+            idData.docNumber = passportNumMatch[0];
+        } else {
+            const nineMatches = clean.match(/\b\d{9}\b/g) || [];
+            const docNum = nineMatches.find((n) => !idData.iin.includes(n));
+            if (docNum) idData.docNumber = docNum;
+        }
+
+        const rangeMatch = clean.match(/(\d{2}\.\d{2}\.\d{4})\s*[-–—]\s*(\d{2}\.\d{2}\.\d{4})/);
+        if (rangeMatch) {
+            idData.issueDate = rangeMatch[1];
+            idData.expiryDate = rangeMatch[2];
+        }
+
+        const allDates = clean.match(/\b\d{2}\.\d{2}\.\d{4}\b/g) || [];
+        const birthCand = allDates.find((d) => d !== idData.issueDate && d !== idData.expiryDate);
+        if (birthCand) {
+            idData.birthDate = birthCand;
+        } else if (idData.iin && idData.iin.length === 12) {
+            const yy = parseInt(idData.iin.slice(0, 2), 10);
+            const mm = idData.iin.slice(2, 4);
+            const dd = idData.iin.slice(4, 6);
+            const century = yy <= 26 ? '20' : '19';
+            idData.birthDate = `${dd}.${mm}.${century}${idData.iin.slice(0, 2)}`;
+        }
+
+        const stopWords = /^(ҚАЗАҚСТАН|РЕСПУБЛИКАСЫ|РЕСПУБЛИКА|КАЗАХСТАН|УДОСТОВЕРЕНИЕ|ЛИЧНОСТИ|ЖЕКЕ|КУӘЛІК|МИНИСТЕРСТВО|ВНУТРЕННИХ|ДЕЛ|ОБЛАСТЬ|ГОРОД|ДАТА|РОЖДЕНИЯ|СРОК|ДЕЙСТВИЯ|ОРГАН|ВЫДАЧИ|МЕСТО|НАЦИОНАЛЬНОСТЬ|ТЕГІ|ФАМИЛИЯ|АТЫ|ИМЯ|ОТЧЕСТВО)$/i;
+        const fioRegex = /([А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ-]+)\s+([А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ-]+)\s+([А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһіА-ЯЁӘҒҚҢӨҰҮҺІ-]+)/g;
+        let match;
+        while ((match = fioRegex.exec(clean)) !== null) {
+            if (!stopWords.test(match[1]) && !stopWords.test(match[2]) && !stopWords.test(match[3])) {
+                const toTitle = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+                idData.fio = `${toTitle(match[1])} ${toTitle(match[2])} ${toTitle(match[3])}`;
+                break;
+            }
+        }
+    }
+
+    function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+    }
+
+    function base64ToUint8Array(b64) {
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+    }
+
+    if (pdfInput) {
+        pdfInput.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            try {
+                if (typeof window.pdfjsLib === 'undefined') {
+                    throw new Error('pdf.js не загружен');
+                }
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+                const buf = await file.arrayBuffer();
+                idData.pdfBase64 = arrayBufferToBase64(buf);
+                const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+                let fullText = '';
+                const renderedPages = [];
+                const pageItemsList = [];
+
+                function getTrimBounds(srcCanvas) {
+                    const w = srcCanvas.width;
+                    const h = srcCanvas.height;
+                    const sctx = srcCanvas.getContext('2d');
+                    const data = sctx.getImageData(0, 0, w, h).data;
+                    let minX = w, minY = h, maxX = -1, maxY = -1;
+                    for (let y = 0; y < h; y += 2) {
+                        for (let x = 0; x < w; x += 2) {
+                            const idx = (y * w + x) * 4;
+                            if (data[idx + 3] > 10 && (data[idx] < 246 || data[idx + 1] < 246 || data[idx + 2] < 246)) {
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                            }
+                        }
+                    }
+                    if (maxX <= minX || maxY <= minY) return { cx: 0, cy: 0, cw: w, ch: h };
+                    const pad = 8;
+                    const cx = Math.max(0, minX - pad);
+                    const cy = Math.max(0, minY - pad);
+                    const cw = Math.min(w - cx, maxX - minX + pad * 2);
+                    const ch = Math.min(h - cy, maxY - minY + pad * 2);
+                    return { cx, cy, cw, ch };
+                }
+
+                for (let p = 1; p <= pdf.numPages; p++) {
+                    const page = await pdf.getPage(p);
+                    const content = await page.getTextContent();
+                    fullText += content.items.map((it) => it.str).join(' ') + ' ';
+
+                    const viewport = page.getViewport({ scale: 2.5 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const { cx, cy, cw, ch } = getTrimBounds(canvas);
+                    const out = document.createElement('canvas');
+                    out.width = cw;
+                    out.height = ch;
+                    out.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+                    renderedPages.push(out.toDataURL('image/png'));
+
+                    // Сохраняем координаты текстовых элементов относительно обрезанной страницы
+                    const itemsOnPage = content.items.map((it) => {
+                        const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
+                        const fontH = Math.hypot(tx[2], tx[3]) || (it.height * viewport.scale);
+                        const itemX = tx[4] - cx;
+                        const itemY = tx[5] - fontH - cy;
+                        const itemW = it.width * viewport.scale;
+                        return {
+                            pageIdx: p - 1,
+                            str: (it.str || '').trim(),
+                            xPct: itemX / cw,
+                            yPct: itemY / ch,
+                            wPct: itemW / cw,
+                            hPct: fontH / ch
+                        };
+                    }).filter((it) => it.str.length > 0);
+                    pageItemsList.push(...itemsOnPage);
+                }
+
+                idData.pdfPages = renderedPages;
+                idData.pdfName = file.name;
+                parsePdfText(fullText);
+
+                const origMap = getFieldValuesMap();
+                const boxes = {};
+                Object.keys(origMap).forEach((key) => {
+                    const val = origMap[key];
+                    if (!val) return;
+                    const found = pageItemsList.find((it) =>
+                        it.str.toUpperCase() === val.toUpperCase() ||
+                        (val.length >= 4 && it.str.toUpperCase().includes(val.toUpperCase()))
+                    );
+                    if (found) boxes[key] = found;
+                });
+
+                idData.pdfOriginal = origMap;
+                idData.pdfBoxes = boxes;
+                saveData();
+                renderAll();
+                showToast('PDF загружен');
+            } catch (err) {
+                showToast('Не удалось открыть PDF');
+            }
+        });
+    }
+
+    // 6. «Предъявить документ»: спиннер 0.25с + выдвижной QR и случайный 6-значный код
+    function closePresentSheet() {
+        if (backdrop) backdrop.classList.remove('open');
+        if (presentSheet) presentSheet.classList.remove('open');
+    }
+
+    if (presentBtn && presentSheet && backdrop) {
+        presentBtn.addEventListener('click', () => {
+            if (loader) loader.classList.add('show');
+
+            setTimeout(() => {
+                if (loader) loader.classList.remove('show');
+
+                const randCode = String(Math.floor(100000 + Math.random() * 900000));
+                if (presentCode) presentCode.textContent = randCode;
+
+                if (presentQr) {
+                    presentQr.innerHTML = '';
+                    const qrPayload = `kaspi://gov/id?iin=${idData.iin}&code=${randCode}&ts=${Date.now()}`;
+                    if (typeof window.QRCode === 'function') {
+                        new window.QRCode(presentQr, {
+                            text: qrPayload,
+                            width: 164,
+                            height: 164,
+                            colorDark: '#000000',
+                            colorLight: '#ffffff',
+                            correctLevel: window.QRCode.CorrectLevel.M
+                        });
+                    }
+                }
+
+                backdrop.classList.add('open');
+                presentSheet.classList.add('open');
+            }, 250);
+        });
+
+        if (presentClose) presentClose.addEventListener('click', closePresentSheet);
+        backdrop.addEventListener('click', closePresentSheet);
+    }
+
+    // 7. «Отправить документ» (реальная отправка PDF файла) и «Отправить реквизиты»
+    function shareDocumentPdf() {
+        if (loader) loader.classList.add('show');
+
+        setTimeout(async () => {
+            if (loader) loader.classList.remove('show');
+
+            if (idData.pdfBase64) {
+                try {
+                    const bytes = base64ToUint8Array(idData.pdfBase64);
+                    const fileName = idData.pdfName || 'udostoverenie.pdf';
+                    const pdfFile = new File([bytes], fileName, { type: 'application/pdf' });
+
+                    if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
+                        await navigator.share({ files: [pdfFile], title: docLabel });
+                        return;
+                    }
+
+                    // Fallback для десктопа — скачивание PDF
+                    const blobUrl = URL.createObjectURL(pdfFile);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+                    showToast('PDF готов к отправке');
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+
+            shareRequisites();
+        }, 90);
+    }
+
+    function shareRequisites() {
+        const summary = `ФИО: ${idData.fio}\nИИН: ${idData.iin}\nДата рождения: ${idData.birthDate}\nНомер документа: ${idData.docNumber}\nДата выдачи: ${idData.issueDate}\nСрок действия: ${idData.expiryDate}`;
+        if (navigator.share) {
+            navigator.share({ title: docLabel, text: summary }).catch(() => {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(summary).then(() => showToast('Реквизиты скопированы'));
+        }
+    }
+
+    const shareDocBtn = document.getElementById('idShareDocBtn');
+    const shareReqBtn = document.getElementById('idShareReqBtn');
+    if (shareDocBtn) shareDocBtn.addEventListener('click', shareDocumentPdf);
+    if (shareReqBtn) shareReqBtn.addEventListener('click', shareRequisites);
+})();
+
+// === RECENTLY VIEWED CAROUSEL (20 товаров Kaspi.kz) ===
+(function() {
+    const recentScroll = document.getElementById('recentScroll');
+    if (!recentScroll) return;
+
+    function makeThumb(bg, accent, label, shape) {
+        let icon = '';
+        if (shape === 'phone') {
+            icon = `<rect x="34" y="14" width="32" height="62" rx="6" fill="#222"/><rect x="37" y="19" width="26" height="52" rx="3" fill="${accent}"/><circle cx="50" cy="17" r="1.5" fill="#555"/>`;
+        } else if (shape === 'headphones') {
+            icon = `<path d="M26 54V44a24 24 0 0 1 48 0v10" stroke="#222" stroke-width="6" fill="none"/><rect x="20" y="48" width="12" height="22" rx="5" fill="${accent}"/><rect x="68" y="48" width="12" height="22" rx="5" fill="${accent}"/>`;
+        } else if (shape === 'ssd') {
+            icon = `<rect x="14" y="34" width="72" height="24" rx="3" fill="#222"/><rect x="18" y="38" width="24" height="16" fill="${accent}"/><rect x="46" y="40" width="32" height="12" fill="#444"/>`;
+        } else if (shape === 'watch') {
+            icon = `<rect x="39" y="12" width="22" height="66" rx="4" fill="#333"/><rect x="32" y="25" width="36" height="40" rx="9" fill="#1C1C1E"/><rect x="36" y="29" width="28" height="32" rx="6" fill="${accent}"/>`;
+        } else if (shape === 'laptop') {
+            icon = `<rect x="18" y="22" width="64" height="40" rx="4" fill="#2C2C2E"/><rect x="22" y="26" width="56" height="32" fill="${accent}"/><path d="M12 64h76l-5 6H17l-5-6z" fill="#8E8E93"/>`;
+        } else {
+            icon = `<rect x="22" y="24" width="56" height="44" rx="8" fill="${accent}"/><circle cx="50" cy="46" r="10" fill="#fff" opacity="0.85"/>`;
+        }
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 90"><rect width="100" height="90" fill="${bg}"/>${icon}<text x="50" y="84" font-size="8" font-family="Arial,sans-serif" fill="#777" text-anchor="middle">${label}</text></svg>`;
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const products = [
+        { title: 'Переходник PCI-E M.2 NVMe', price: '1 859 ₸', rating: '5.0', reviews: 22, img: makeThumb('#FFFFFF', '#E64437', 'PCI-E', 'ssd') },
+        { title: 'Адаптер M.2 NVMe PCI-E x4', price: '3 320 ₸', rating: '4.9', reviews: 24, img: makeThumb('#FFFFFF', '#F5A623', 'NVMe', 'ssd') },
+        { title: 'SSD Colorful CN600 1TB', price: '51 604 ₸', bonusPct: '3 % Б', bonusPrice: '50 056 ₸', rating: '5.0', reviews: 7, img: makeThumb('#FFFFFF', '#E64437', '1TB NVMe', 'ssd') },
+        { title: 'SSD Dahua C900 512GB', price: '43 500 ₸', bonusPct: '3 % Б', bonusPrice: '42 195 ₸', rating: '5.0', reviews: 18, greenStar: true, img: makeThumb('#F5F6F8', '#3B82F6', 'SSD 512', 'ssd') },
+        { title: 'Смартфон Apple iPhone 16 128Gb', price: '449 990 ₸', bonusPct: '5 % Б', bonusPrice: '427 490 ₸', rating: '5.0', reviews: 312, img: makeThumb('#FFFFFF', '#1D4ED8', 'iPhone 16', 'phone') },
+        { title: 'Наушники Sony WH-1000XM5', price: '169 890 ₸', rating: '4.9', reviews: 145, img: makeThumb('#FFFFFF', '#1C1C1E', 'Sony XM5', 'headphones') },
+        { title: 'Смарт-часы Apple Watch S10 46mm', price: '229 900 ₸', bonusPct: '3 % Б', bonusPrice: '223 003 ₸', rating: '5.0', reviews: 88, img: makeThumb('#FFFFFF', '#38BDF8', 'Watch S10', 'watch') },
+        { title: 'Ноутбук Apple MacBook Air 13 M3', price: '589 990 ₸', bonusPct: '5 % Б', bonusPrice: '560 490 ₸', rating: '5.0', reviews: 64, img: makeThumb('#FFFFFF', '#60A5FA', 'MacBook', 'laptop') },
+        { title: 'Мышь Logitech G Pro X Superlight', price: '62 400 ₸', rating: '4.9', reviews: 210, img: makeThumb('#FFFFFF', '#EF4444', 'Logitech', 'box') },
+        { title: 'Клавиатура Keychron K2 Pro', price: '54 900 ₸', bonusPct: '3 % Б', bonusPrice: '53 253 ₸', rating: '4.9', reviews: 41, img: makeThumb('#FFFFFF', '#10B981', 'Keychron', 'laptop') },
+        { title: 'Монитор Xiaomi Gaming G27i', price: '79 990 ₸', rating: '4.8', reviews: 93, img: makeThumb('#FFFFFF', '#F97316', '27" 165Hz', 'laptop') },
+        { title: 'Пылесос Dyson V15 Detect', price: '389 000 ₸', bonusPct: '5 % Б', bonusPrice: '369 550 ₸', rating: '5.0', reviews: 117, img: makeThumb('#FFFFFF', '#8B5CF6', 'Dyson V15', 'box') },
+        { title: 'Кофемашина DeLonghi Magnifica', price: '249 900 ₸', rating: '4.9', reviews: 76, img: makeThumb('#FFFFFF', '#6B7280', 'DeLonghi', 'box') },
+        { title: 'Смартфон Samsung Galaxy S24', price: '369 900 ₸', bonusPct: '3 % Б', bonusPrice: '358 803 ₸', rating: '4.9', reviews: 194, img: makeThumb('#FFFFFF', '#A855F7', 'Galaxy S24', 'phone') },
+        { title: 'Наушники AirPods Pro 2 USB-C', price: '118 500 ₸', rating: '5.0', reviews: 520, img: makeThumb('#FFFFFF', '#E5E7EB', 'AirPods', 'headphones') },
+        { title: 'Геймпад Sony DualSense White', price: '36 900 ₸', rating: '5.0', reviews: 402, img: makeThumb('#FFFFFF', '#2563EB', 'DualSense', 'box') },
+        { title: 'Планшет Apple iPad Air 11 M2', price: '319 900 ₸', bonusPct: '3 % Б', bonusPrice: '310 303 ₸', rating: '5.0', reviews: 53, img: makeThumb('#FFFFFF', '#0EA5E9', 'iPad Air', 'phone') },
+        { title: 'Внешний диск Samsung T7 1TB', price: '58 400 ₸', rating: '4.9', reviews: 67, img: makeThumb('#FFFFFF', '#1E40AF', 'T7 1TB', 'ssd') },
+        { title: 'Роутер TP-Link Archer AX55', price: '32 900 ₸', bonusPct: '3 % Б', bonusPrice: '31 913 ₸', rating: '4.8', reviews: 129, img: makeThumb('#FFFFFF', '#06B6D4', 'Wi-Fi 6', 'box') },
+        { title: 'Аэрогриль Xiaomi Smart Air Fryer', price: '44 900 ₸', rating: '4.9', reviews: 284, img: makeThumb('#FFFFFF', '#F59E0B', 'Air Fryer', 'box') }
+    ];
+
+    recentScroll.innerHTML = products.map((p) => {
+        const badgeHtml = p.bonusPct ? `<span class="recent-bonus-badge">${p.bonusPct}</span>` : '';
+        const bonusBlock = p.bonusPrice
+            ? `<span class="recent-bonus-price">${p.bonusPrice}</span><span class="recent-bonus-note">с учетом Бонусов</span>`
+            : '';
+        const starClass = p.greenStar ? 'recent-star green' : 'recent-star';
+        return `
+            <div class="recent-card">
+                <div class="recent-img-box">
+                    <img src="${p.img}" alt="${p.title}" draggable="false">
+                    ${badgeHtml}
+                </div>
+                <div class="recent-price">${p.price}</div>
+                ${bonusBlock}
+                <div class="recent-title">${p.title}</div>
+                <div class="recent-rating">
+                    <span class="recent-score">${p.rating}</span>
+                    <span class="${starClass}">★</span>
+                    <span class="recent-reviews">(${p.reviews})</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Плавное перетаскивание мышью с инерцией
+    let isDown = false, startX = 0, scrollLeft = 0, velocity = 0, lastX = 0, lastTime = 0, momId = null;
+    function stopMom() { if (momId) { cancelAnimationFrame(momId); momId = null; } }
+    function startMom() {
+        stopMom();
+        function step() {
+            if (Math.abs(velocity) < 0.3) return;
+            recentScroll.scrollLeft -= velocity;
+            velocity *= 0.94;
+            momId = requestAnimationFrame(step);
+        }
+        momId = requestAnimationFrame(step);
+    }
+
+    recentScroll.addEventListener('mousedown', (e) => {
+        stopMom();
+        isDown = true;
+        recentScroll.style.cursor = 'grabbing';
+        startX = e.pageX - recentScroll.offsetLeft;
+        scrollLeft = recentScroll.scrollLeft;
+        lastX = e.pageX;
+        lastTime = Date.now();
+        velocity = 0;
+    });
+    window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        recentScroll.style.cursor = 'grab';
+        startMom();
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - recentScroll.offsetLeft;
+        recentScroll.scrollLeft = scrollLeft - (x - startX);
+        const now = Date.now();
+        const dt = Math.max(1, now - lastTime);
+        velocity = ((e.pageX - lastX) / dt) * 16;
+        lastX = e.pageX;
+        lastTime = now;
+    });
 })();
