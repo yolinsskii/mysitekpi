@@ -218,8 +218,7 @@ a {
 .search-bar {
     display: flex;
     align-items: center;
-    padding: 10px 9px 14px 20px;
-    padding-top: max(10px, env(safe-area-inset-top));
+    padding: 8px 9px 12px 20px;
     gap: 17px;
     background: #ffffff;
     flex-shrink: 0;
@@ -589,9 +588,9 @@ img[alt="Travel"] {
     display: flex;
     align-items: flex-start;
     justify-content: space-around;
-    height: 98px;
-    padding-top: 8px;
-    padding-bottom: env(safe-area-inset-bottom);
+    height: auto;
+    padding-top: 6px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
     background: #FFFFFF;
     border-top: 1px solid #F2F2F2;
     flex-shrink: 0;
@@ -888,7 +887,7 @@ img[alt="Travel"] {
 /* === GOSUSLUGI PAGE === */
 .gos-top {
     background: #FFFFFF;
-    padding: max(10px, env(safe-area-inset-top)) 16px 14px;
+    padding: 8px 16px 14px;
     flex-shrink: 0;
 }
 
@@ -1176,7 +1175,7 @@ img[alt="Travel"] {
 
 @media (max-width: 440px) {
     .search-bar {
-        padding: max(10px, env(safe-area-inset-top)) 10px 12px 16px;
+        padding: 8px 10px 10px 16px;
         gap: 12px;
     }
 
@@ -1190,6 +1189,8 @@ img[alt="Travel"] {
     }
 
     .bottom-nav {
-        height: calc(64px + env(safe-area-inset-bottom));
+        height: auto;
+        padding-top: 6px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
     }
 }
