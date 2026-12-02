@@ -219,7 +219,7 @@ a {
     display: flex;
     align-items: center;
     padding: 10px 9px 14px 20px;
-    padding-top: max(12px, calc(env(safe-area-inset-top) + 8px));
+    padding-top: max(10px, env(safe-area-inset-top));
     gap: 17px;
     background: #ffffff;
     flex-shrink: 0;
@@ -704,7 +704,7 @@ img[alt="Travel"] {
     align-items: center;
     justify-content: center;
     padding: 20px 20px 0;
-    padding-top: max(20px, env(safe-area-inset-top));
+    padding-top: max(20px, calc(env(safe-area-inset-top) + 10px));
     position: relative;
     z-index: 2;
 }
@@ -720,7 +720,7 @@ img[alt="Travel"] {
 .qr-close-btn {
     position: absolute;
     right: 22px;
-    top: max(16px, env(safe-area-inset-top));
+    top: max(16px, calc(env(safe-area-inset-top) + 6px));
     width: var(--qr-close-size);
     height: var(--qr-close-size);
     background: var(--qr-close-bg);
@@ -885,6 +885,279 @@ img[alt="Travel"] {
     flex-shrink: 0;
 }
 
+/* === GOSUSLUGI PAGE === */
+.gos-top {
+    background: #FFFFFF;
+    padding: max(10px, env(safe-area-inset-top)) 16px 14px;
+    flex-shrink: 0;
+}
+
+.gos-navbar {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.gos-back-btn {
+    position: absolute;
+    left: 2px;
+    width: 32px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.gos-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111111;
+    letter-spacing: -0.2px;
+}
+
+.gos-segmented {
+    margin-top: 12px;
+    display: flex;
+    background: #EFEFF0;
+    border-radius: 11px;
+    padding: 3px;
+    height: 42px;
+}
+
+.gos-seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    border-radius: 9px;
+    font-size: 15.5px;
+    font-weight: 400;
+    color: #1C1C1E;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.gos-seg-btn.active {
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    font-weight: 500;
+}
+
+.gos-search-wrap {
+    margin-top: 12px;
+}
+
+.gos-search-input {
+    height: 44px;
+    background: #F2F2F2;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+}
+
+.gos-search-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: block;
+}
+
+.gos-search-input input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    outline: none;
+    font-size: 16.5px;
+    color: #1C1C1E;
+    font-family: inherit;
+}
+
+.gos-search-input input::placeholder {
+    color: #8E8E93;
+    opacity: 1;
+}
+
+.gos-content {
+    background: #FFFFFF;
+}
+
+.gos-section-gap {
+    height: 8px;
+    background: #F4F4F4;
+    width: 100%;
+}
+
+.gos-docs-section {
+    background: #FFFFFF;
+    padding: 16px 16px 14px;
+}
+
+.gos-docs-row {
+    display: flex;
+    gap: 12px;
+}
+
+.gos-doc-card {
+    width: 182px;
+    height: 128px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: block;
+}
+
+.gos-doc-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.gos-all-docs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    color: #1860B8;
+    font-size: 17px;
+    font-weight: 400;
+}
+
+.gos-cats-wrap {
+    background: #FFFFFF;
+    border-bottom: 1px solid #EAEAEA;
+}
+
+.gos-cats-scroll {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 14px 16px 0;
+    gap: 18px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    cursor: grab;
+    user-select: none;
+}
+
+.gos-cats-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.gos-cat-item {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    font-family: inherit;
+}
+
+.gos-cat-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.gos-cat-label {
+    font-size: 15px;
+    color: #1C1C1E;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.gos-cat-item.active .gos-cat-label {
+    color: #E64437;
+}
+
+.gos-cat-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2.5px;
+    background: #E64437;
+    border-radius: 2px;
+}
+
+.gos-services-section {
+    background: #FFFFFF;
+    padding: 20px 16px 24px;
+}
+
+.gos-section-heading {
+    font-size: 19.5px;
+    font-weight: 700;
+    color: #111111;
+    margin-bottom: 16px;
+    letter-spacing: -0.2px;
+}
+
+.gos-services-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.gos-service-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.gos-service-row:active {
+    opacity: 0.7;
+}
+
+.gos-row-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.gos-row-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.gos-row-title {
+    font-size: 17px;
+    color: #1C1C1E;
+    font-weight: 400;
+    line-height: 21px;
+}
+
+.gos-row-sub {
+    font-size: 14px;
+    color: #8E8E93;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+.gos-row-chevron {
+    flex-shrink: 0;
+}
+
 /* === RESPONSIVE FOR SMALLER MOBILES (<472px) === */
 @media (max-width: 472px) {
     html, body {
@@ -903,7 +1176,7 @@ img[alt="Travel"] {
 
 @media (max-width: 440px) {
     .search-bar {
-        padding: max(14px, calc(env(safe-area-inset-top) + 8px)) 10px 12px 16px;
+        padding: max(10px, env(safe-area-inset-top)) 10px 12px 16px;
         gap: 12px;
     }
 

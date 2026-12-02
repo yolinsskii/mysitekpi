@@ -33,6 +33,7 @@
 (function() {
     const track = document.getElementById('bannerTrack');
     const slider = document.getElementById('bannerSlider');
+    if (!track || !slider) return;
     const dotsContainer = document.getElementById('bannerDots');
     const slides = track.querySelectorAll('.banner-slide');
     let currentSlide = 0;
@@ -213,6 +214,7 @@
 // === PROMO CARDS SCROLL (smooth drag with momentum) ===
 (function() {
     const scroll = document.getElementById('promoScroll');
+    if (!scroll) return;
     let isDown = false;
     let startXScroll = 0;
     let scrollLeft = 0;
@@ -574,6 +576,8 @@
         overlay.style.transform  = 'translateY(0)';
         overlay.classList.add('open');
         if (themeMeta) themeMeta.setAttribute('content', '#000000');
+        document.documentElement.style.backgroundColor = '#000000';
+        document.body.style.backgroundColor = '#000000';
         startCamera();
     }
 
@@ -581,6 +585,8 @@
         stopSpring();
         stopCamera();
         if (themeMeta) themeMeta.setAttribute('content', '#ffffff');
+        document.documentElement.style.backgroundColor = '';
+        document.body.style.backgroundColor = '';
         overlay.style.transition = 'transform 0.42s cubic-bezier(0.32, 0.72, 0, 1)';
         overlay.style.transform  = 'translateY(100%)';
         setTimeout(() => {
@@ -665,4 +671,58 @@
     sheet.addEventListener('mousedown', (e) => { e.preventDefault(); dragStart(e.clientY); });
     window.addEventListener('mousemove', (e) => { if (isDragging) dragMove(e.clientY); });
     window.addEventListener('mouseup',   () =>  { if (isDragging) dragEnd(); });
+})();
+
+// === GOSUSLUGI PAGE INTERACTIONS ===
+(function() {
+    const segmented = document.getElementById('gosSegmented');
+    if (segmented) {
+        const segBtns = segmented.querySelectorAll('.gos-seg-btn');
+        segBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                segBtns.forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+    }
+
+    const catsScroll = document.getElementById('gosCatsScroll');
+    if (catsScroll) {
+        const catItems = catsScroll.querySelectorAll('.gos-cat-item');
+        let isDown = false;
+        let hasDragged = false;
+        let startX = 0;
+        let startScroll = 0;
+
+        catItems.forEach((item) => {
+            item.addEventListener('click', () => {
+                if (hasDragged) return;
+                catItems.forEach((c) => c.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+
+        catsScroll.addEventListener('mousedown', (e) => {
+            isDown = true;
+            hasDragged = false;
+            startX = e.pageX - catsScroll.offsetLeft;
+            startScroll = catsScroll.scrollLeft;
+            catsScroll.style.cursor = 'grabbing';
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!isDown) return;
+            isDown = false;
+            catsScroll.style.cursor = 'grab';
+            setTimeout(() => { hasDragged = false; }, 0);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            const x = e.pageX - catsScroll.offsetLeft;
+            const walk = x - startX;
+            if (Math.abs(walk) > 4) hasDragged = true;
+            catsScroll.scrollLeft = startScroll - walk;
+        });
+    }
 })();

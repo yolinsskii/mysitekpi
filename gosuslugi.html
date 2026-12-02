@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+    <title>Госуслуги — Kaspi.kz</title>
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=17">
+</head>
+<body>
+    <div class="app gos-app">
+        <!-- Верхняя шапка + сегмент + поиск -->
+        <header class="gos-top">
+            <div class="gos-navbar">
+                <a href="index.html" class="gos-back-btn" aria-label="Назад">
+                    <svg width="11" height="20" viewBox="0 0 11 20" fill="none">
+                        <path d="M9.5 1.5L1.5 10L9.5 18.5" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </a>
+                <h1 class="gos-title">Госуслуги</h1>
+            </div>
+
+            <!-- Переключатель Все услуги / Мои заявки -->
+            <div class="gos-segmented" id="gosSegmented">
+                <button type="button" class="gos-seg-btn active" data-tab="all">Все услуги</button>
+                <button type="button" class="gos-seg-btn" data-tab="requests">Мои заявки</button>
+            </div>
+
+            <!-- Поиск по Госуслугам -->
+            <div class="gos-search-wrap">
+                <div class="gos-search-input">
+                    <img src="SVG/search.svg" alt="" class="gos-search-icon">
+                    <input type="text" placeholder="Поиск по Госуслугам" aria-label="Поиск по Госуслугам">
+                </div>
+            </div>
+        </header>
+
+        <!-- Скроллируемый контент -->
+        <main class="content gos-content">
+            <div class="gos-section-gap"></div>
+
+            <!-- Документы -->
+            <section class="gos-docs-section">
+                <div class="gos-docs-row">
+                    <a href="#" class="gos-doc-card">
+                        <img src="gos_ico/ID Card.png" alt="Удостоверение личности" class="gos-doc-img">
+                    </a>
+                    <a href="#" class="gos-doc-card">
+                        <img src="gos_ico/Passport.png" alt="Паспорт гражданина РК" class="gos-doc-img">
+                    </a>
+                </div>
+                <a href="#" class="gos-all-docs">
+                    <span>Все документы</span>
+                    <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
+                        <path d="M1 1L7 7L1 13" stroke="#1860B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </a>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Горизонтальная панель категорий -->
+            <section class="gos-cats-wrap">
+                <div class="gos-cats-scroll" id="gosCatsScroll">
+                    <button type="button" class="gos-cat-item active" data-cat="popular">
+                        <img src="gos_ico/03_megaphone.png" alt="Популярные" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Популярные</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="spravki">
+                        <img src="gos_ico/04_document_check.png" alt="Справки" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Справки</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="auto">
+                        <img src="gos_ico/05_car.png" alt="Авто" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Авто</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="home">
+                        <img src="gos_ico/06_house1.png" alt="Жилье" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Жилье</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="family">
+                        <img src="gos_ico/08_stroller.png" alt="Семья" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Семья</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="health">
+                        <img src="gos_ico/09_heart.png" alt="Здоровье" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Здоровье</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="benefits">
+                        <img src="gos_ico/10_money.png" alt="Пособия" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Пособия</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="business">
+                        <img src="gos_ico/11_briefcase.png" alt="Бизнес" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Бизнес</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="payments">
+                        <img src="gos_ico/12_receipt.png" alt="Платежи" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Платежи</span>
+                    </button>
+                    <button type="button" class="gos-cat-item" data-cat="other">
+                        <img src="gos_ico/13_chat.png" alt="Другие" class="gos-cat-icon" draggable="false">
+                        <span class="gos-cat-label">Другие</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Популярные услуги -->
+            <section class="gos-services-section">
+                <h2 class="gos-section-heading">Популярные услуги</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/27_r4c5_person_wallet.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Стать самозанятым</span>
+                            <span class="gos-row-sub">Открыть счет и начать принимать оплату в Kaspi.kz</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/10_r2c2_doc_car.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Переоформление автомобиля</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/36_r6c2_house_doc_check.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Прописка</span>
+                            <span class="gos-row-sub">Временная и постоянная</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <!-- Нижняя навигационная панель -->
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item active">
+                <img src="SVG/home.svg" alt="" class="nav-icon">
+                <span>Главная</span>
+            </a>
+            <a href="#" class="nav-item" id="navQR">
+                <img src="SVG/qr.svg" alt="" class="nav-icon">
+                <span>Kaspi QR</span>
+            </a>
+            <a href="#" class="nav-item">
+                <img src="SVG/chat.svg" alt="" class="nav-icon">
+                <span>Сообщения</span>
+            </a>
+            <a href="#" class="nav-item">
+                <img src="SVG/menu.svg" alt="" class="nav-icon">
+                <span>Сервисы</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Kaspi QR Overlay -->
+    <div class="qr-overlay" id="qrOverlay">
+        <div class="qr-camera">
+            <video id="qrVideo" class="qr-video" autoplay playsinline muted></video>
+            <div class="qr-header">
+                <span class="qr-title-text">Kaspi QR</span>
+                <button class="qr-close-btn" id="qrClose" aria-label="Закрыть">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M1 1L11 11M11 1L1 11" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="qr-scan-text">Сканируйте QR-код</p>
+            <div class="qr-frame">
+                <svg class="qr-corner tl" viewBox="0 0 48 48" fill="none">
+                    <path d="M44 3H14C7.92487 3 3 7.92487 3 14V44" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner tr" viewBox="0 0 48 48" fill="none">
+                    <path d="M4 3H34C40.0751 3 45 7.92487 45 14V44" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner bl" viewBox="0 0 48 48" fill="none">
+                    <path d="M44 45H14C7.92487 45 3 40.0751 3 34V4" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner br" viewBox="0 0 48 48" fill="none">
+                    <path d="M4 45H34C40.0751 45 45 40.0751 45 34V4" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <button class="qr-torch-btn" id="qrTorch" type="button" aria-label="Фонарик">
+                <img src="SVG/flashlight.svg" alt="" class="qr-torch-icon">
+            </button>
+        </div>
+
+        <div class="qr-sheet" id="qrSheet">
+            <div class="qr-sheet-handle-wrap">
+                <div class="qr-sheet-handle"></div>
+            </div>
+            <h2 class="qr-sheet-title">Оформить онлайн</h2>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/09_rassrochka_0_0_24.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Рассрочка 0-0-24</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/13_rassrochka_0_0_12.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Рассрочка 0-0-12</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/14_kredit_na_pokupki.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Кредит на Покупки</span>
+                    <span class="qr-item-sub">Купить в кредит или Рассрочка 0%</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+    <script src="script.js?v=14"></script>
+</body>
+</html>
