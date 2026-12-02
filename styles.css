@@ -219,7 +219,7 @@ a {
     display: flex;
     align-items: center;
     padding: 10px 9px 14px 20px;
-    padding-top: max(10px, env(safe-area-inset-top));
+    padding-top: max(12px, calc(env(safe-area-inset-top) + 8px));
     gap: 17px;
     background: #ffffff;
     flex-shrink: 0;
@@ -886,9 +886,24 @@ img[alt="Travel"] {
 }
 
 /* === RESPONSIVE FOR SMALLER MOBILES (<472px) === */
+@media (max-width: 472px) {
+    html, body {
+        background: #ffffff;
+    }
+
+    .app {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 100%;
+    }
+}
+
 @media (max-width: 440px) {
     .search-bar {
-        padding: 14px 10px 12px 16px;
+        padding: max(14px, calc(env(safe-area-inset-top) + 8px)) 10px 12px 16px;
         gap: 12px;
     }
 
@@ -902,6 +917,6 @@ img[alt="Travel"] {
     }
 
     .bottom-nav {
-        height: 76px;
+        height: calc(64px + env(safe-area-inset-bottom));
     }
 }
