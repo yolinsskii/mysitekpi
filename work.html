@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+    <title>Kaspi Работа — Kaspi.kz</title>
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>if(window.self!==window.top)document.documentElement.classList.add('is-embedded');</script>
+    <link rel="stylesheet" href="styles.css?v=58">
+</head>
+<body>
+    <div class="app work-app">
+        <!-- Начальный экран загрузки (0.5 сек) -->
+        <div class="work-loader" id="workLoader">
+            <a href="index.html" class="work-close-btn work-loader-close" aria-label="Закрыть">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </a>
+            <div class="work-loader-center">
+                <img src="work/work.png" alt="Kaspi Работа" class="work-loader-img">
+                <div class="work-loader-title">Kaspi Работа</div>
+                <div class="work-spinner" aria-label="Загрузка"></div>
+            </div>
+        </div>
+
+        <!-- Основной экран выбора -->
+        <div class="work-main" id="workChoiceView">
+            <header class="work-header">
+                <h1 class="work-header-title">Kaspi Работа</h1>
+                <a href="index.html" class="work-close-btn work-header-close" aria-label="Закрыть">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </a>
+            </header>
+
+            <main class="work-body">
+                <h2 class="work-question">Что вы ищете?</h2>
+
+                <div class="work-cards-grid">
+                    <button type="button" class="work-card" data-choice="job">
+                        <img src="work/work_search.png" alt="Работу" class="work-card-img">
+                        <span class="work-card-label">Работу</span>
+                        <span class="work-radio" aria-hidden="true">
+                            <svg class="work-radio-check" width="12" height="10" viewBox="0 0 12 10" fill="none">
+                                <path d="M1.5 5L4.5 8L10.5 2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </button>
+
+                    <button type="button" class="work-card" data-choice="staff">
+                        <img src="work/people_search.png" alt="Сотрудников" class="work-card-img">
+                        <span class="work-card-label">Сотрудников</span>
+                        <span class="work-radio" aria-hidden="true">
+                            <svg class="work-radio-check" width="12" height="10" viewBox="0 0 12 10" fill="none">
+                                <path d="M1.5 5L4.5 8L10.5 2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </main>
+
+            <div class="work-footer" id="workFooter">
+                <button type="button" class="work-continue-btn" id="workContinueBtn">Продолжить</button>
+            </div>
+        </div>
+
+        <!-- Бесконечный экран загрузки после нажатия «Продолжить» (слайд справа налево) -->
+        <div class="work-loader work-infinite-loader" id="workInfiniteLoader">
+            <a href="index.html" class="work-close-btn work-loader-close" aria-label="Закрыть">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M1.5 1.5L10.5 10.5M10.5 1.5L1.5 10.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </a>
+            <div class="work-loader-center">
+                <img src="work/work.png" alt="Kaspi Работа" class="work-loader-img">
+                <div class="work-loader-title">Kaspi Работа</div>
+                <div class="work-spinner" aria-label="Загрузка"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=58"></script></script></script>
+</body>
+</html>

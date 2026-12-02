@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=27">
+    <link rel="stylesheet" href="styles.css?v=56">
 </head>
 <body>
     <div class="app">
@@ -21,6 +21,9 @@
             <img src="load.png" alt="Kaspi.kz" class="splash-logo">
         </div>
 
+        <div class="tab-panels-stage">
+        <!-- Вкладка Главная (сохраняет состояние при переключении вкладок) -->
+        <div class="tab-panel active" id="tabHome">
         <!-- Верхняя панель поиска -->
         <header class="search-bar">
             <div class="search-input">
@@ -95,31 +98,31 @@
                 <div class="banner-slider" id="bannerSlider">
                     <div class="banner-track" id="bannerTrack">
                         <div class="banner-slide">
-                            <img src="banners/kaspi_card_01.png" alt="День рождения Kaspi Магазина" draggable="false">
+                            <img src="banners/1_headphones.png" alt="Наушники" draggable="false">
                         </div>
                         <div class="banner-slide">
-                            <img src="banners/kaspi_card_02.png" alt="Мебель на кухню" draggable="false">
+                            <img src="banners/2_tradein.png" alt="Trade-In" draggable="false">
                         </div>
                         <div class="banner-slide">
-                            <img src="banners/kaspi_card_03.png" alt="Баннер 3" draggable="false">
+                            <img src="banners/3_treadmill.png" alt="Беговые дорожки" draggable="false">
                         </div>
                         <div class="banner-slide">
-                            <img src="banners/kaspi_card_04.png" alt="Баннер 4" draggable="false">
+                            <img src="banners/4_gamepads.png" alt="Геймпады" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/5_washing_machine.png" alt="Стиральные машины" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/6_fridge.png" alt="Холодильники" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/7_new_year.png" alt="Новый год" draggable="false">
+                        </div>
+                        <div class="banner-slide">
+                            <img src="banners/8_living_room.png" alt="Мебель для гостиной" draggable="false">
                         </div>
                         <div class="banner-slide">
                             <img src="banners/kaspi_card_05.png" alt="Баннер 5" draggable="false">
-                        </div>
-                        <div class="banner-slide">
-                            <img src="banners/kaspi_card_06.png" alt="Баннер 6" draggable="false">
-                        </div>
-                        <div class="banner-slide">
-                            <img src="banners/kaspi_card_07.png" alt="Баннер 7" draggable="false">
-                        </div>
-                        <div class="banner-slide">
-                            <img src="banners/kaspi_card_08.png" alt="Баннер 8" draggable="false">
-                        </div>
-                        <div class="banner-slide">
-                            <img src="banners/kaspi_card_09.png" alt="Баннер 9" draggable="false">
                         </div>
                     </div>
                     <div class="banner-dots" id="bannerDots"></div>
@@ -130,11 +133,11 @@
             <section class="services-grid">
                 <a href="#" class="service-item">
                     <div class="service-icon-wrapper">
-                        <img src="SVG/01_magazin.svg" alt="Магазин" class="service-icon service-icon--badged">
+                        <img src="SVG/01_magazin.svg?v=47" alt="Магазин" class="service-icon">
                     </div>
                     <span class="service-label">Магазин</span>
                 </a>
-                <a href="#" class="service-item">
+                <a href="bank.html" class="service-item">
                     <div class="service-icon-wrapper">
                         <img src="SVG/02_moi_bank.svg" alt="Мой Банк" class="service-icon">
                     </div>
@@ -160,7 +163,7 @@
                 </a>
                 <a href="#" class="service-item">
                     <div class="service-icon-wrapper">
-                        <img src="SVG/06_travel.svg" alt="Travel" class="service-icon service-icon--badged">
+                        <img src="SVG/06_travel.svg?v=47" alt="Travel" class="service-icon">
                     </div>
                     <span class="service-label">Travel</span>
                 </a>
@@ -170,7 +173,7 @@
                     </div>
                     <span class="service-label">Госуслуги</span>
                 </a>
-                <a href="#" class="service-item">
+                <a href="work.html" class="service-item">
                     <div class="service-icon-wrapper">
                         <img src="SVG/08_rabota.svg" alt="Работа" class="service-icon">
                     </div>
@@ -188,10 +191,10 @@
                     <div class="promo-column">
                         <div class="promo-card">
                             <div class="promo-icon-wrap">
-                                <img src="SVG/09_rassrochka_0_0_24.svg" alt="Рассрочка 0-0-24" class="promo-icon">
+                                <img src="SVG/13_rassrochka_0_0_12.svg" alt="Рассрочка 0-0-12" class="promo-icon">
                             </div>
                             <div class="promo-text">
-                                <span class="promo-title">Рассрочка 0-0-24</span>
+                                <span class="promo-title">Рассрочка 0-0-12</span>
                             </div>
                         </div>
                         <div class="promo-card">
@@ -230,14 +233,6 @@
                     <div class="promo-column">
                         <div class="promo-card">
                             <div class="promo-icon-wrap">
-                                <img src="SVG/13_rassrochka_0_0_12.svg" alt="Рассрочка 0-0-12" class="promo-icon">
-                            </div>
-                            <div class="promo-text">
-                                <span class="promo-title">Рассрочка 0-0-12</span>
-                            </div>
-                        </div>
-                        <div class="promo-card">
-                            <div class="promo-icon-wrap">
                                 <img src="SVG/14_kredit_na_pokupki.svg" alt="Кредит на Покупки" class="promo-icon">
                             </div>
                             <div class="promo-text">
@@ -255,12 +250,49 @@
                 <h3 class="section-title">Вы недавно смотрели</h3>
                 <div class="recent-scroll" id="recentScroll"></div>
             </section>
+
+            <!-- Категории и лента товаров -->
+            <section class="home-feed-section">
+                <div class="feed-cats-scroll" id="feedCatsScroll">
+                    <button type="button" class="feed-cat-pill active" data-feed-cat="rec">Рекомендации</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="home">Для дома</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="clothes">Одежда</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="jewelry">Украшения</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="beauty">Красота и здоровье</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="shoes">Обувь</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="accessories">Аксессуары</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="books">Досуг, книги</button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="discounts">
+                        <svg class="feed-pill-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <circle cx="8" cy="8" r="6.5" stroke="#F14635" stroke-width="1.5"/>
+                            <path d="M5.5 10.5L10.5 5.5" stroke="#F14635" stroke-width="1.5" stroke-linecap="round"/>
+                            <circle cx="5.8" cy="5.8" r="0.9" fill="#F14635"/>
+                            <circle cx="10.2" cy="10.2" r="0.9" fill="#F14635"/>
+                        </svg>
+                        <span>Скидки</span>
+                    </button>
+                    <button type="button" class="feed-cat-pill" data-feed-cat="bonuses">
+                        <svg class="feed-pill-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path d="M8.5 1.8C8.5 1.8 12.2 5 12.2 8.7C12.2 11.4 10.3 13.5 8 13.5C5.7 13.5 3.8 11.4 3.8 8.7C3.8 7.1 4.5 5.6 5.5 4.5C5.5 4.5 5.8 6.3 7.1 6.6C6.7 5 7.4 3.2 8.5 1.8Z" stroke="#F14635" stroke-width="1.5" stroke-linejoin="round"/>
+                        </svg>
+                        <span>Бонусы</span>
+                    </button>
+                </div>
+                <div class="feed-grid" id="feedGrid"></div>
+            </section>
             </div>
         </main>
+        </div>
+
+        <!-- Вкладка Сообщения (сохраняет состояние при переключении вкладок) -->
+        <div class="tab-panel" id="tabMessages">
+            <iframe class="page-overlay-frame" id="messagesFrame" data-src="messages.html" allow="camera; microphone" title="Сообщения"></iframe>
+        </div>
+        </div>
 
         <!-- Нижняя навигационная панель -->
-        <nav class="bottom-nav">
-            <a href="#" class="nav-item active">
+        <nav class="bottom-nav" id="rootBottomNav">
+            <a href="#" class="nav-item active" id="navHome">
                 <img src="SVG/home.svg" alt="" class="nav-icon">
                 <span>Главная</span>
             </a>
@@ -268,11 +300,11 @@
                 <img src="SVG/qr.svg" alt="" class="nav-icon">
                 <span>Kaspi QR</span>
             </a>
-            <a href="#" class="nav-item">
+            <a href="messages.html" class="nav-item" id="navMessages">
                 <img src="SVG/chat.svg" alt="" class="nav-icon">
                 <span>Сообщения</span>
             </a>
-            <a href="#" class="nav-item">
+            <a href="#" class="nav-item" id="navServices">
                 <img src="SVG/menu.svg" alt="" class="nav-icon">
                 <span>Сервисы</span>
             </a>
@@ -319,13 +351,6 @@
             </div>
             <h2 class="qr-sheet-title">Оформить онлайн</h2>
             <a href="#" class="qr-sheet-item">
-                <img src="SVG/09_rassrochka_0_0_24.svg" alt="" class="qr-item-icon">
-                <div class="qr-item-info">
-                    <span class="qr-item-label">Рассрочка 0-0-24</span>
-                </div>
-                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <a href="#" class="qr-sheet-item">
                 <img src="SVG/13_rassrochka_0_0_12.svg" alt="" class="qr-item-icon">
                 <div class="qr-item-info">
                     <span class="qr-item-label">Рассрочка 0-0-12</span>
@@ -344,6 +369,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-    <script src="script.js?v=26"></script>
+    <script src="script.js?v=57"></script></script></script></script></script></script></script>
 </body>
 </html>

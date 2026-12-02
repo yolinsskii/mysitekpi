@@ -12,7 +12,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=21">
+    <script>if(window.self!==window.top)document.documentElement.classList.add('is-embedded');</script>
+    <link rel="stylesheet" href="styles.css?v=53">
 </head>
 <body>
     <div class="app gos-app">
@@ -94,7 +95,7 @@
                         <img src="gos_ico/Passport.png" alt="Паспорт гражданина РК" class="gos-doc-img">
                     </a>
                 </div>
-                <a href="#" class="gos-all-docs">
+                <a href="gos_docs.html" class="gos-all-docs">
                     <span>Все документы</span>
                     <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
                         <path d="M1 1L7 7L1 13" stroke="#1860B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -151,7 +152,7 @@
             </section>
 
             <!-- Популярные услуги -->
-            <section class="gos-services-section">
+            <section class="gos-services-section" data-section="popular">
                 <h2 class="gos-section-heading">Популярные услуги</h2>
                 <div class="gos-services-list">
                     <a href="#" class="gos-service-row">
@@ -183,12 +184,497 @@
                             <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/01_r1c1_driver_license.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Замена водительских прав</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Справки -->
+            <section class="gos-services-section" data-section="spravki">
+                <h2 class="gos-section-heading">Справки</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/09_r2c1_house_square.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Справки по недвижимости</span>
+                            <span class="gos-row-sub">О наличии или отсутствии, об обременениях</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/05_r1c5_people_group_4.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Социальные справки</span>
+                            <span class="gos-row-sub">Пенсии, пособия, адресная социальная помощь и воинский учет</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/20_r3c4_medical_cross.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Медицинские справки</span>
+                            <span class="gos-row-sub">Наркодиспансер, тубдиспансер, психдиспансер и больничный лист</span>
+                        </div>
+                        <span class="gos-new-badge">NEW</span>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Авто -->
+            <section class="gos-services-section" data-section="auto">
+                <h2 class="gos-section-heading">Авто</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/02_r1c2_car_doc_side.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Замена техпаспорта</span>
+                            <span class="gos-row-sub">При смене госномера, потере техпаспорта и другое</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/10_r2c2_doc_car.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Переоформление автомобиля</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/01_r1c1_driver_license.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Замена водительских прав</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/24_r4c2_gavel.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Штрафы</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Жилье -->
+            <section class="gos-services-section" data-section="home">
+                <h2 class="gos-section-heading">Жилье</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/30_r5c2_house_doc_search.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Проверка прописки</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/36_r6c2_house_doc_check.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Прописка</span>
+                            <span class="gos-row-sub">Временная и постоянная</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/03_r1c3_house_doc_x.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Снятие с прописки</span>
+                            <span class="gos-row-sub">Для владельцев жилья</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/09_r2c1_house_square.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Справки по недвижимости</span>
+                            <span class="gos-row-sub">О наличии или отсутствии, об обременениях</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/19_r3c3_house_key.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Оплата за арендное жилье</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Семья и дети -->
+            <section class="gos-services-section" data-section="family">
+                <h2 class="gos-section-heading">Семья и дети</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/25_r4c3_rings.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Заявка на регистрацию брака</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/31_r5c3_doc_baby.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Оформление свидетельства о рождении ребенка</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Здоровье и медицина -->
+            <section class="gos-services-section" data-section="health">
+                <h2 class="gos-section-heading">Здоровье и медицина</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/04_r1c4_house_plus.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Прикрепление к медорганизации</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/12_r2c4_house_plus_search.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Проверка прикрепления к медорганизации</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/20_r3c4_medical_cross.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Медицинские справки</span>
+                            <span class="gos-row-sub">Наркодиспансер, тубдиспансер, психдиспансер и больничный лист</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Пособия и выплаты -->
+            <section class="gos-services-section" data-section="benefits">
+                <h2 class="gos-section-heading">Пособия и выплаты</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/26_r4c4_stroller.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Выплата по беременности</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/32_r5c4_baby_face.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Пособия на ребенка</span>
+                            <span class="gos-row-sub">На рождение и по уходу</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/37_r6c4_briefcase_x.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Выплаты при потере работы</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/05_r1c5_people_group_4.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Пособие для многодетных семей</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/13_r2c5_doc_tenge_arrow.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Получать все свои пособия на Социальный Счет в Kaspi.kz</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/21_r3c5_person_tenge.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Социальный Счет</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Бизнес и налоги -->
+            <section class="gos-services-section" data-section="business">
+                <h2 class="gos-section-heading">Бизнес и налоги</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/27_r4c5_person_wallet.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Стать самозанятым</span>
+                            <span class="gos-row-sub">Открыть счет и начать принимать оплату в Kaspi.kz</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/22_r3c6_person.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Регистрация ИП</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/38_r6c5_person_pen.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Изменение реквизитов и налогового режима ИП</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/06_r1c6_doc_tenge_circle.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Декларация по форме 250</span>
+                            <span class="gos-row-sub">Об активах и обязательствах</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/14_r2c6_doc_tenge_circle_dup.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Декларация по форме 270</span>
+                            <span class="gos-row-sub">О доходах и имуществе</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/33_r5c5_person_dup.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Платежи для ИП</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/28_r4c6_person_laptop.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Отчисления для самозанятых</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Платежи в бюджет -->
+            <section class="gos-services-section" data-section="payments">
+                <h2 class="gos-section-heading">Платежи в бюджет</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/34_r5c6_doc_tenge.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Налоги</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/39_r6c6_person_doc.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Услуги ЦОН и EGOV</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/07_r1c7_scales.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Оплата исполнительного производства</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/15_r2c7_shield_plus.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Проверка статуса застрахованности, статус осмс</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/23_r3c7_shield_plus_dup.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Взносы на соц.мед.страхование</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/29_r4c7_rocking_chair.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Добровольные пенсионные взносы</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/35_r5c7_person_laptop_dup.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Отчисления для самозанятых</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/40_r6c7_gavel_dup.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Штрафы</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/22_r3c6_person.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Платежи для ИП</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <div class="gos-section-gap"></div>
+
+            <!-- Другие -->
+            <section class="gos-services-section" data-section="other">
+                <h2 class="gos-section-heading">Другие</h2>
+                <div class="gos-services-list">
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/17_r3c1_people_group_3_dup.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Общественные организации</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="gos-service-row">
+                        <img src="gos_ico/16_r2c8_kz_shield.png" alt="" class="gos-row-icon">
+                        <div class="gos-row-text">
+                            <span class="gos-row-title">Закон и порядок</span>
+                            <span class="gos-row-sub">Обращение в полицию</span>
+                        </div>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
                 </div>
             </section>
             </div>
-            <div class="gos-tab-pane">
-                <div class="gos-section-gap"></div>
-                <div class="gos-requests-empty">У вас нет активных заявок</div>
+            <div class="gos-tab-pane gos-requests-pane">
+                <div class="gos-requests-empty">
+                    <img src="gos_ico/list_icon_transparent.png" alt="" class="gos-requests-empty-icon">
+                    <div class="gos-requests-empty-title">У вас нет активных заявок</div>
+                </div>
+                <div class="gos-requests-sep" aria-hidden="true"></div>
+                <div class="gos-requests-bottom">
+                    <a href="gos_history.html" class="gos-requests-history">
+                        <img src="gos_ico/clock_icon_transparent.png" alt="" class="gos-row-icon">
+                        <span class="gos-requests-history-title">История заявок</span>
+                        <svg class="gos-row-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none">
+                            <path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
             </div>
             </div>
             </div>
@@ -205,7 +691,7 @@
                 <img src="SVG/qr.svg" alt="" class="nav-icon">
                 <span>Kaspi QR</span>
             </a>
-            <a href="#" class="nav-item">
+            <a href="messages.html" class="nav-item">
                 <img src="SVG/chat.svg" alt="" class="nav-icon">
                 <span>Сообщения</span>
             </a>
@@ -254,13 +740,6 @@
             </div>
             <h2 class="qr-sheet-title">Оформить онлайн</h2>
             <a href="#" class="qr-sheet-item">
-                <img src="SVG/09_rassrochka_0_0_24.svg" alt="" class="qr-item-icon">
-                <div class="qr-item-info">
-                    <span class="qr-item-label">Рассрочка 0-0-24</span>
-                </div>
-                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <a href="#" class="qr-sheet-item">
                 <img src="SVG/13_rassrochka_0_0_12.svg" alt="" class="qr-item-icon">
                 <div class="qr-item-info">
                     <span class="qr-item-label">Рассрочка 0-0-12</span>
@@ -279,6 +758,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-    <script src="script.js?v=23"></script>
+    <script src="script.js?v=53"></script></script></script></script></script></script>
 </body>
 </html>

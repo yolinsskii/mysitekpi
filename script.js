@@ -612,6 +612,65 @@
         torchBtn.addEventListener('click', toggleTorch);
     }
 
+    // Смахнуть вниз по области камеры для закрытия Kaspi QR
+    const qrCamera = overlay.querySelector('.qr-camera');
+    if (qrCamera) {
+        let camTracking = false;
+        let camDragging = false;
+        let camStartY = 0;
+        let camStartX = 0;
+        let camStartTime = 0;
+
+        qrCamera.addEventListener('touchstart', (e) => {
+            if (!overlay.classList.contains('open') || e.touches.length !== 1) return;
+            if (e.target.closest('.qr-close-btn, .qr-torch-btn')) return;
+            camTracking = true;
+            camDragging = false;
+            camStartY = e.touches[0].clientY;
+            camStartX = e.touches[0].clientX;
+            camStartTime = performance.now();
+        }, { passive: true });
+
+        qrCamera.addEventListener('touchmove', (e) => {
+            if (!camTracking) return;
+            const dy = e.touches[0].clientY - camStartY;
+            const dx = Math.abs(e.touches[0].clientX - camStartX);
+            if (!camDragging) {
+                if (dy > 8 && dy > dx * 1.2) {
+                    camDragging = true;
+                    overlay.style.transition = 'none';
+                } else if (dx > 12) {
+                    camTracking = false;
+                    return;
+                }
+            }
+            if (camDragging) {
+                if (e.cancelable) e.preventDefault();
+                overlay.style.transform = `translateY(${Math.max(0, dy)}px)`;
+            }
+        }, { passive: false });
+
+        function endCamSwipe(e) {
+            if (!camTracking) return;
+            camTracking = false;
+            if (!camDragging) return;
+            camDragging = false;
+
+            const dy = Math.max(0, e.changedTouches[0].clientY - camStartY);
+            const dt = Math.max(1, performance.now() - camStartTime);
+            const velocity = dy / dt;
+            if (dy > 80 || velocity > 0.45) {
+                closeQR();
+            } else {
+                overlay.style.transition = 'transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)';
+                overlay.style.transform = 'translateY(0)';
+            }
+        }
+
+        qrCamera.addEventListener('touchend', endCamSwipe, { passive: true });
+        qrCamera.addEventListener('touchcancel', endCamSwipe, { passive: true });
+    }
+
     /* ---- drag ONLY the white sheet with rubber band + spring ---- */
     function dragStart(y) {
         stopSpring(); // Прерываем анимацию при повторном касании
@@ -802,23 +861,82 @@ function enableSwipeTabs(segmented, tabsTrack) {
     // Плавный переключатель Все услуги / Мои заявки + свайп пальцем
     const segmented = document.getElementById('gosSegmented');
     const tabsTrack = document.getElementById('gosTabsTrack');
+    const gosTop = document.querySelector('.gos-top');
     enableSwipeTabs(segmented, tabsTrack);
 
+    if (tabsTrack && gosTop) {
+        const syncRequestsHeader = () => {
+            gosTop.classList.toggle('requests-mode', tabsTrack.classList.contains('requests'));
+        };
+        const obs = new MutationObserver(syncRequestsHeader);
+        obs.observe(tabsTrack, { attributes: true, attributeFilter: ['class'] });
+        syncRequestsHeader();
+    }
+
     const catsScroll = document.getElementById('gosCatsScroll');
+    const catsWrap = catsScroll ? catsScroll.closest('.gos-cats-wrap') : null;
+    const gosContent = document.querySelector('#gosTabsTrack > .gos-tab-pane:first-child') || document.querySelector('.gos-content');
+    const sections = Array.from(document.querySelectorAll('.gos-services-section[data-section]'));
+
     if (catsScroll) {
-        const catItems = catsScroll.querySelectorAll('.gos-cat-item');
+        const catItems = Array.from(catsScroll.querySelectorAll('.gos-cat-item'));
         let isDown = false;
         let hasDragged = false;
         let startX = 0;
         let startScroll = 0;
+        let scrollSpyLocked = false;
+        let spyUnlockTimer = null;
+
+        function setActiveCat(cat, centerInBar) {
+            catItems.forEach((c) => {
+                const isMatch = c.dataset.cat === cat;
+                c.classList.toggle('active', isMatch);
+                if (isMatch && centerInBar) {
+                    const targetLeft = c.offsetLeft - (catsScroll.clientWidth - c.offsetWidth) / 2;
+                    catsScroll.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+                }
+            });
+        }
 
         catItems.forEach((item) => {
             item.addEventListener('click', () => {
                 if (hasDragged) return;
-                catItems.forEach((c) => c.classList.remove('active'));
-                item.classList.add('active');
+                const cat = item.dataset.cat;
+                setActiveCat(cat, true);
+
+                const targetSection = sections.find((s) => s.dataset.section === cat);
+                if (targetSection && gosContent) {
+                    scrollSpyLocked = true;
+                    clearTimeout(spyUnlockTimer);
+                    spyUnlockTimer = setTimeout(() => { scrollSpyLocked = false; }, 650);
+
+                    const stickyH = catsWrap ? catsWrap.offsetHeight : 0;
+                    const contentRect = gosContent.getBoundingClientRect();
+                    const sectionRect = targetSection.getBoundingClientRect();
+                    const targetTop = gosContent.scrollTop + (sectionRect.top - contentRect.top) - stickyH + 2;
+                    gosContent.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+                }
             });
         });
+
+        if (gosContent && sections.length) {
+            gosContent.addEventListener('scroll', () => {
+                if (scrollSpyLocked) return;
+                const stickyBottom = catsWrap ? catsWrap.getBoundingClientRect().bottom : gosContent.getBoundingClientRect().top;
+                let currentCat = sections[0].dataset.section;
+                for (const sec of sections) {
+                    if (sec.style.display === 'none') continue;
+                    const rect = sec.getBoundingClientRect();
+                    if (rect.top <= stickyBottom + 28) {
+                        currentCat = sec.dataset.section;
+                    }
+                }
+                const activeItem = catItems.find((c) => c.classList.contains('active'));
+                if (!activeItem || activeItem.dataset.cat !== currentCat) {
+                    setActiveCat(currentCat, true);
+                }
+            }, { passive: true });
+        }
 
         catsScroll.addEventListener('mousedown', (e) => {
             isDown = true;
@@ -841,6 +959,29 @@ function enableSwipeTabs(segmented, tabsTrack) {
             const walk = x - startX;
             if (Math.abs(walk) > 4) hasDragged = true;
             catsScroll.scrollLeft = startScroll - walk;
+        });
+    }
+
+    // Поиск по Госуслугам
+    const gosSearchInput = document.querySelector('.gos-search-input input');
+    if (gosSearchInput && sections.length) {
+        gosSearchInput.addEventListener('input', () => {
+            const q = gosSearchInput.value.trim().toLowerCase();
+            sections.forEach((sec) => {
+                const rows = Array.from(sec.querySelectorAll('.gos-service-row'));
+                let visibleCount = 0;
+                rows.forEach((row) => {
+                    const text = row.textContent.toLowerCase();
+                    const match = !q || text.includes(q);
+                    row.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+                const prevGap = sec.previousElementSibling;
+                sec.style.display = visibleCount > 0 ? '' : 'none';
+                if (prevGap && prevGap.classList.contains('gos-section-gap')) {
+                    prevGap.style.display = visibleCount > 0 ? '' : 'none';
+                }
+            });
         });
     }
 })();
@@ -902,8 +1043,15 @@ function enableSwipeTabs(segmented, tabsTrack) {
         showToast._t = setTimeout(() => toast.classList.remove('show'), 1600);
     }
 
-    // 1. Предзагрузка 1.5 сек со слайдом документа справа налево
-    if (idSplash && idMainView) {
+    // 1. Предзагрузка 1.5 сек со слайдом документа справа налево (или пропуск при ?nosplash=1)
+    const skipSplash = new URLSearchParams(window.location.search).get('nosplash') === '1';
+    if (skipSplash) {
+        if (idSplash) idSplash.style.display = 'none';
+        if (idMainView) {
+            idMainView.style.transition = 'none';
+            idMainView.classList.add('slide-in');
+        }
+    } else if (idSplash && idMainView) {
         setTimeout(() => {
             idSplash.classList.add('slide-out');
             idMainView.classList.add('slide-in');
@@ -1358,55 +1506,37 @@ function enableSwipeTabs(segmented, tabsTrack) {
     if (shareReqBtn) shareReqBtn.addEventListener('click', shareRequisites);
 })();
 
-// === RECENTLY VIEWED CAROUSEL (20 товаров Kaspi.kz) ===
+// === RECENTLY VIEWED CAROUSEL (20 товаров с реальными фото) ===
 (function() {
     const recentScroll = document.getElementById('recentScroll');
     if (!recentScroll) return;
 
-    function makeThumb(bg, accent, label, shape) {
-        let icon = '';
-        if (shape === 'phone') {
-            icon = `<rect x="34" y="14" width="32" height="62" rx="6" fill="#222"/><rect x="37" y="19" width="26" height="52" rx="3" fill="${accent}"/><circle cx="50" cy="17" r="1.5" fill="#555"/>`;
-        } else if (shape === 'headphones') {
-            icon = `<path d="M26 54V44a24 24 0 0 1 48 0v10" stroke="#222" stroke-width="6" fill="none"/><rect x="20" y="48" width="12" height="22" rx="5" fill="${accent}"/><rect x="68" y="48" width="12" height="22" rx="5" fill="${accent}"/>`;
-        } else if (shape === 'ssd') {
-            icon = `<rect x="14" y="34" width="72" height="24" rx="3" fill="#222"/><rect x="18" y="38" width="24" height="16" fill="${accent}"/><rect x="46" y="40" width="32" height="12" fill="#444"/>`;
-        } else if (shape === 'watch') {
-            icon = `<rect x="39" y="12" width="22" height="66" rx="4" fill="#333"/><rect x="32" y="25" width="36" height="40" rx="9" fill="#1C1C1E"/><rect x="36" y="29" width="28" height="32" rx="6" fill="${accent}"/>`;
-        } else if (shape === 'laptop') {
-            icon = `<rect x="18" y="22" width="64" height="40" rx="4" fill="#2C2C2E"/><rect x="22" y="26" width="56" height="32" fill="${accent}"/><path d="M12 64h76l-5 6H17l-5-6z" fill="#8E8E93"/>`;
-        } else {
-            icon = `<rect x="22" y="24" width="56" height="44" rx="8" fill="${accent}"/><circle cx="50" cy="46" r="10" fill="#fff" opacity="0.85"/>`;
-        }
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 90"><rect width="100" height="90" fill="${bg}"/>${icon}<text x="50" y="84" font-size="8" font-family="Arial,sans-serif" fill="#777" text-anchor="middle">${label}</text></svg>`;
-        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-    }
-
     const products = [
-        { title: 'Переходник PCI-E M.2 NVMe', price: '1 859 ₸', rating: '5.0', reviews: 22, img: makeThumb('#FFFFFF', '#E64437', 'PCI-E', 'ssd') },
-        { title: 'Адаптер M.2 NVMe PCI-E x4', price: '3 320 ₸', rating: '4.9', reviews: 24, img: makeThumb('#FFFFFF', '#F5A623', 'NVMe', 'ssd') },
-        { title: 'SSD Colorful CN600 1TB', price: '51 604 ₸', bonusPct: '3 % Б', bonusPrice: '50 056 ₸', rating: '5.0', reviews: 7, img: makeThumb('#FFFFFF', '#E64437', '1TB NVMe', 'ssd') },
-        { title: 'SSD Dahua C900 512GB', price: '43 500 ₸', bonusPct: '3 % Б', bonusPrice: '42 195 ₸', rating: '5.0', reviews: 18, greenStar: true, img: makeThumb('#F5F6F8', '#3B82F6', 'SSD 512', 'ssd') },
-        { title: 'Смартфон Apple iPhone 16 128Gb', price: '449 990 ₸', bonusPct: '5 % Б', bonusPrice: '427 490 ₸', rating: '5.0', reviews: 312, img: makeThumb('#FFFFFF', '#1D4ED8', 'iPhone 16', 'phone') },
-        { title: 'Наушники Sony WH-1000XM5', price: '169 890 ₸', rating: '4.9', reviews: 145, img: makeThumb('#FFFFFF', '#1C1C1E', 'Sony XM5', 'headphones') },
-        { title: 'Смарт-часы Apple Watch S10 46mm', price: '229 900 ₸', bonusPct: '3 % Б', bonusPrice: '223 003 ₸', rating: '5.0', reviews: 88, img: makeThumb('#FFFFFF', '#38BDF8', 'Watch S10', 'watch') },
-        { title: 'Ноутбук Apple MacBook Air 13 M3', price: '589 990 ₸', bonusPct: '5 % Б', bonusPrice: '560 490 ₸', rating: '5.0', reviews: 64, img: makeThumb('#FFFFFF', '#60A5FA', 'MacBook', 'laptop') },
-        { title: 'Мышь Logitech G Pro X Superlight', price: '62 400 ₸', rating: '4.9', reviews: 210, img: makeThumb('#FFFFFF', '#EF4444', 'Logitech', 'box') },
-        { title: 'Клавиатура Keychron K2 Pro', price: '54 900 ₸', bonusPct: '3 % Б', bonusPrice: '53 253 ₸', rating: '4.9', reviews: 41, img: makeThumb('#FFFFFF', '#10B981', 'Keychron', 'laptop') },
-        { title: 'Монитор Xiaomi Gaming G27i', price: '79 990 ₸', rating: '4.8', reviews: 93, img: makeThumb('#FFFFFF', '#F97316', '27" 165Hz', 'laptop') },
-        { title: 'Пылесос Dyson V15 Detect', price: '389 000 ₸', bonusPct: '5 % Б', bonusPrice: '369 550 ₸', rating: '5.0', reviews: 117, img: makeThumb('#FFFFFF', '#8B5CF6', 'Dyson V15', 'box') },
-        { title: 'Кофемашина DeLonghi Magnifica', price: '249 900 ₸', rating: '4.9', reviews: 76, img: makeThumb('#FFFFFF', '#6B7280', 'DeLonghi', 'box') },
-        { title: 'Смартфон Samsung Galaxy S24', price: '369 900 ₸', bonusPct: '3 % Б', bonusPrice: '358 803 ₸', rating: '4.9', reviews: 194, img: makeThumb('#FFFFFF', '#A855F7', 'Galaxy S24', 'phone') },
-        { title: 'Наушники AirPods Pro 2 USB-C', price: '118 500 ₸', rating: '5.0', reviews: 520, img: makeThumb('#FFFFFF', '#E5E7EB', 'AirPods', 'headphones') },
-        { title: 'Геймпад Sony DualSense White', price: '36 900 ₸', rating: '5.0', reviews: 402, img: makeThumb('#FFFFFF', '#2563EB', 'DualSense', 'box') },
-        { title: 'Планшет Apple iPad Air 11 M2', price: '319 900 ₸', bonusPct: '3 % Б', bonusPrice: '310 303 ₸', rating: '5.0', reviews: 53, img: makeThumb('#FFFFFF', '#0EA5E9', 'iPad Air', 'phone') },
-        { title: 'Внешний диск Samsung T7 1TB', price: '58 400 ₸', rating: '4.9', reviews: 67, img: makeThumb('#FFFFFF', '#1E40AF', 'T7 1TB', 'ssd') },
-        { title: 'Роутер TP-Link Archer AX55', price: '32 900 ₸', bonusPct: '3 % Б', bonusPrice: '31 913 ₸', rating: '4.8', reviews: 129, img: makeThumb('#FFFFFF', '#06B6D4', 'Wi-Fi 6', 'box') },
-        { title: 'Аэрогриль Xiaomi Smart Air Fryer', price: '44 900 ₸', rating: '4.9', reviews: 284, img: makeThumb('#FFFFFF', '#F59E0B', 'Air Fryer', 'box') }
+        { title: 'Наушники Apple AirPods Max Silver', price: '319 990 ₸', rating: '5.0', reviews: 184, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/thumbnail.webp' },
+        { title: 'Смартфон Apple iPhone 18 256Gb', price: '599 990 ₸', bonusPct: '3 % Б', bonusPrice: '581 990 ₸', rating: '4.9', reviews: 412, img: 'iphone18.jpg' },
+        { title: 'Кроссовки Nike Air Jordan 1 Red', price: '89 990 ₸', bonusPct: '5 % Б', bonusPrice: '85 491 ₸', rating: '5.0', reviews: 96, img: 'https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/thumbnail.webp' },
+        { title: 'Смарт-часы Apple Watch Series 4', price: '109 990 ₸', bonusPct: '3 % Б', bonusPrice: '106 690 ₸', rating: '4.9', reviews: 67, greenStar: true, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/thumbnail.webp' },
+        { title: 'Наушники Apple AirPods 3', price: '89 990 ₸', rating: '5.0', reviews: 520, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods/thumbnail.webp' },
+        { title: 'Ноутбук Asus Zenbook Pro Dual', price: '899 990 ₸', bonusPct: '5 % Б', bonusPrice: '854 991 ₸', rating: '4.9', reviews: 38, img: 'https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/thumbnail.webp' },
+        { title: 'Ноутбук Huawei Matebook X Pro', price: '699 990 ₸', rating: '5.0', reviews: 54, img: 'https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/thumbnail.webp' },
+        { title: 'Колонка Apple HomePod Mini', price: '54 990 ₸', bonusPct: '3 % Б', bonusPrice: '53 340 ₸', rating: '4.9', reviews: 112, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/thumbnail.webp' },
+        { title: 'Аккумулятор Apple MagSafe Pack', price: '49 990 ₸', rating: '4.8', reviews: 89, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/thumbnail.webp' },
+        { title: 'Наушники Beats Flex Wireless', price: '32 990 ₸', bonusPct: '3 % Б', bonusPrice: '32 000 ₸', rating: '4.9', reviews: 215, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/beats-flex-wireless-earphones/thumbnail.webp' },
+        { title: 'Кроссовки Puma Future Rider', price: '44 990 ₸', rating: '4.9', reviews: 73, img: 'https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/thumbnail.webp' },
+        { title: 'Ноутбук Dell XPS 13 9300', price: '689 990 ₸', bonusPct: '5 % Б', bonusPrice: '655 491 ₸', rating: '4.8', reviews: 41, img: 'https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/thumbnail.webp' },
+        { title: 'Ноутбук Lenovo Yoga 920', price: '499 990 ₸', rating: '4.7', reviews: 29, img: 'https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/thumbnail.webp' },
+        { title: 'Смартфон Oppo F19 Pro Plus', price: '149 990 ₸', bonusPct: '3 % Б', bonusPrice: '145 490 ₸', rating: '4.8', reviews: 164, img: 'https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/thumbnail.webp' },
+        { title: 'Смартфон Realme C35 128Gb', price: '69 990 ₸', rating: '4.9', reviews: 310, img: 'https://cdn.dummyjson.com/product-images/smartphones/realme-c35/thumbnail.webp' },
+        { title: 'Колонка Amazon Echo Plus', price: '64 990 ₸', rating: '4.8', reviews: 95, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/amazon-echo-plus/thumbnail.webp' },
+        { title: 'Зарядка Apple USB-C 20W', price: '12 990 ₸', bonusPct: '3 % Б', bonusPrice: '12 600 ₸', rating: '5.0', reviews: 640, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-iphone-charger/thumbnail.webp' },
+        { title: 'Чехол iPhone MagSafe Plum', price: '19 990 ₸', rating: '4.9', reviews: 127, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/iphone-12-silicone-case-with-magsafe-plum/thumbnail.webp' },
+        { title: 'Наручные часы Longines Master', price: '1 150 000 ₸', bonusPct: '5 % Б', bonusPrice: '1 092 500 ₸', rating: '5.0', reviews: 19, img: 'https://cdn.dummyjson.com/product-images/mens-watches/longines-master-collection/thumbnail.webp' },
+        { title: 'Беспроводная зарядка AirPower', price: '24 990 ₸', rating: '4.8', reviews: 52, img: 'https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpower-wireless-charger/thumbnail.webp' }
     ];
 
     recentScroll.innerHTML = products.map((p) => {
-        const badgeHtml = p.bonusPct ? `<span class="recent-bonus-badge">${p.bonusPct}</span>` : '';
+        const badgeSrc = p.bonusPct && p.bonusPct.startsWith('5') ? 'SVG/5bonus.png' : 'SVG/3bonus.png';
+        const badgeHtml = p.bonusPct ? `<img src="${badgeSrc}" alt="${p.bonusPct}" class="recent-bonus-badge" draggable="false">` : '';
         const bonusBlock = p.bonusPrice
             ? `<span class="recent-bonus-price">${p.bonusPrice}</span><span class="recent-bonus-note">с учетом Бонусов</span>`
             : '';
@@ -1469,5 +1599,663 @@ function enableSwipeTabs(segmented, tabsTrack) {
         velocity = ((e.pageX - lastX) / dt) * 16;
         lastX = e.pageX;
         lastTime = now;
+    });
+})();
+
+// === KASPI РАБОТА (work.html) ===
+(function () {
+    const workApp = document.querySelector('.work-app');
+    const loader = document.getElementById('workLoader');
+    const footer = document.getElementById('workFooter');
+    const continueBtn = document.getElementById('workContinueBtn');
+    const infiniteLoader = document.getElementById('workInfiniteLoader');
+    const cards = document.querySelectorAll('.work-card');
+    const closeBtns = document.querySelectorAll('.work-close-btn');
+    if (!loader || !cards.length) return;
+
+    const choiceView = document.getElementById('workChoiceView');
+
+    setTimeout(() => {
+        loader.classList.add('hidden');
+        if (choiceView) choiceView.classList.add('ready');
+    }, 500);
+
+    closeBtns.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!workApp || workApp.classList.contains('closing')) return;
+            workApp.classList.add('closing');
+            setTimeout(() => {
+                if (window.self !== window.top) {
+                    window.parent.postMessage({ type: 'kaspi-close-overlay' }, '*');
+                } else {
+                    window.location.href = btn.getAttribute('href') || 'index.html';
+                }
+            }, 280);
+        });
+    });
+
+    cards.forEach((card) => {
+        card.addEventListener('click', () => {
+            cards.forEach((c) => c.classList.remove('selected'));
+            card.classList.add('selected');
+            if (footer) footer.classList.add('visible');
+        });
+    });
+
+    if (continueBtn && infiniteLoader) {
+        continueBtn.addEventListener('click', () => {
+            infiniteLoader.classList.add('active');
+        });
+    }
+})();
+
+// === OVERLAY NAVIGATION & PERSISTENT TABS ===
+(function () {
+    const hostApp = document.querySelector('.app');
+    if (!hostApp) return;
+
+    const isHomePage = !hostApp.classList.contains('bank-app')
+        && !hostApp.classList.contains('gos-app')
+        && !hostApp.classList.contains('id-app')
+        && !hostApp.classList.contains('work-app')
+        && !hostApp.classList.contains('gos-history-app')
+        && !hostApp.classList.contains('docs-app')
+        && !hostApp.classList.contains('messages-app')
+        && !hostApp.classList.contains('chat-app');
+
+    const tabHome = document.getElementById('tabHome');
+    const tabMessages = document.getElementById('tabMessages');
+    const messagesFrame = document.getElementById('messagesFrame');
+    const navHome = document.getElementById('navHome');
+    const navMessages = document.getElementById('navMessages');
+
+    function openPageOverlay(url, fullscreen) {
+        if (fullscreen && window.self !== window.top) {
+            window.top.postMessage({ type: 'kaspi-open-fullscreen', url }, '*');
+            return;
+        }
+        const container = fullscreen ? hostApp : (tabHome || hostApp);
+        if (!fullscreen) {
+            const existing = container.querySelector(':scope > .page-overlay');
+            if (existing) existing.remove();
+        }
+
+        const overlay = document.createElement('div');
+        overlay.className = fullscreen ? 'page-overlay fullscreen-overlay' : 'page-overlay';
+
+        const frame = document.createElement('iframe');
+        frame.className = 'page-overlay-frame';
+        frame.src = url;
+        frame.setAttribute('allow', 'camera; microphone');
+        frame.setAttribute('allowtransparency', 'true');
+        overlay.appendChild(frame);
+        container.appendChild(overlay);
+    }
+
+    function setBottomNavActive(tabName) {
+        if (!navHome || !navMessages) return;
+        const homeIcon = navHome.querySelector('.nav-icon');
+        const msgIcon = navMessages.querySelector('.nav-icon');
+        if (tabName === 'messages') {
+            navHome.classList.remove('active');
+            navMessages.classList.add('active');
+            if (homeIcon) homeIcon.classList.add('nav-icon-muted');
+            if (msgIcon) msgIcon.classList.add('nav-icon-active-red');
+        } else {
+            navMessages.classList.remove('active');
+            navHome.classList.add('active');
+            if (homeIcon) homeIcon.classList.remove('nav-icon-muted');
+            if (msgIcon) msgIcon.classList.remove('nav-icon-active-red');
+        }
+    }
+
+    window.addEventListener('message', (e) => {
+        if (!e.data) return;
+        if (e.data.type === 'kaspi-open-fullscreen' && isHomePage && e.data.url) {
+            openPageOverlay(e.data.url, true);
+        } else if (e.data.type === 'kaspi-close-overlay') {
+            const overlays = Array.from(document.querySelectorAll('.page-overlay'));
+            const match = overlays.find((ov) => {
+                const fr = ov.querySelector('iframe');
+                return fr && fr.contentWindow === e.source;
+            }) || overlays[overlays.length - 1];
+            if (match) match.remove();
+        } else if (e.data.type === 'kaspi-trigger-back' && typeof closeSlideRight === 'function') {
+            closeSlideRight('index.html');
+        }
+    });
+
+    if (isHomePage) {
+        if (navMessages && tabHome && tabMessages) {
+            navMessages.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (messagesFrame && !messagesFrame.getAttribute('src') && messagesFrame.dataset.src) {
+                    messagesFrame.src = messagesFrame.dataset.src;
+                }
+                tabHome.classList.remove('active');
+                tabMessages.classList.add('active');
+                setBottomNavActive('messages');
+            });
+        }
+
+        if (navHome && tabHome && tabMessages) {
+            navHome.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (tabHome.classList.contains('active')) {
+                    const ov = tabHome.querySelector(':scope > .page-overlay');
+                    const fr = ov && ov.querySelector('iframe');
+                    if (fr && fr.contentWindow) {
+                        fr.contentWindow.postMessage({ type: 'kaspi-trigger-back' }, '*');
+                    }
+                    return;
+                }
+                tabMessages.classList.remove('active');
+                tabHome.classList.add('active');
+                setBottomNavActive('home');
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            const href = link.getAttribute('href');
+            if (href === 'work.html') {
+                e.preventDefault();
+                openPageOverlay(href, true);
+            } else if (href === 'bank.html' || href === 'gosuslugi.html') {
+                e.preventDefault();
+                openPageOverlay(href, false);
+            }
+        });
+    }
+
+    if (hostApp.classList.contains('gos-app')) {
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            const href = link.getAttribute('href');
+            if (href === 'idcard.html' || href === 'passport.html' || href === 'gos_docs.html') {
+                e.preventDefault();
+                openPageOverlay(href, true);
+            } else if (href === 'gos_history.html') {
+                e.preventDefault();
+                openPageOverlay(href, false);
+            }
+        });
+    }
+
+    if (hostApp.classList.contains('docs-app')) {
+        const docsSplash = document.getElementById('docsSplash');
+        const docsMainView = document.getElementById('docsMainView');
+        const docsRefreshBtn = document.getElementById('docsRefreshBtn');
+        const docsToast = document.getElementById('docsToast');
+        let toastTimer = null;
+
+        if (docsSplash && docsMainView) {
+            setTimeout(() => {
+                docsSplash.classList.add('slide-out');
+                docsMainView.classList.add('slide-in');
+                setTimeout(() => { docsSplash.style.display = 'none'; }, 340);
+            }, 1500);
+        }
+
+        if (docsRefreshBtn) {
+            docsRefreshBtn.addEventListener('click', () => {
+                if (docsRefreshBtn.classList.contains('loading')) return;
+                docsRefreshBtn.classList.add('loading');
+                setTimeout(() => {
+                    docsRefreshBtn.classList.remove('loading');
+                    if (docsToast) {
+                        docsToast.classList.add('show');
+                        clearTimeout(toastTimer);
+                        toastTimer = setTimeout(() => {
+                            docsToast.classList.remove('show');
+                        }, 2600);
+                    }
+                }, 1000);
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a.docs-row[href]');
+            if (!link) return;
+            e.preventDefault();
+            openPageOverlay(link.getAttribute('href'), true);
+        });
+    }
+
+    if (hostApp.classList.contains('messages-app')) {
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a.msg-row[href]');
+            if (!link) return;
+            e.preventDefault();
+            openPageOverlay(link.getAttribute('href'), true);
+        });
+    }
+
+    const isSlideRightPage = hostApp.classList.contains('bank-app')
+        || hostApp.classList.contains('gos-app')
+        || hostApp.classList.contains('id-app')
+        || hostApp.classList.contains('gos-history-app')
+        || hostApp.classList.contains('docs-app')
+        || hostApp.classList.contains('chat-app');
+
+    function closeSlideRight(fallbackHref) {
+        if (hostApp.classList.contains('closing-right')) return;
+        hostApp.style.transition = '';
+        hostApp.style.transform = '';
+        hostApp.style.animation = '';
+        hostApp.classList.add('closing-right');
+        setTimeout(() => {
+            if (window.self !== window.top) {
+                window.parent.postMessage({ type: 'kaspi-close-overlay' }, '*');
+            } else {
+                window.location.href = fallbackHref || 'index.html';
+            }
+        }, 280);
+    }
+
+    if (isSlideRightPage) {
+        document.addEventListener('click', (e) => {
+            const backBtn = e.target.closest('.gos-back-btn, .id-splash-close, .bottom-nav a[href="index.html"]');
+            if (!backBtn) return;
+            e.preventDefault();
+            closeSlideRight(backBtn.getAttribute('href'));
+        });
+
+        // Свайп пальцем от левого края экрана для возврата назад
+        let edgeTracking = false;
+        let edgeSwiping = false;
+        let edgeStartX = 0;
+        let edgeStartY = 0;
+        let edgeStartTime = 0;
+
+        hostApp.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1 || hostApp.classList.contains('closing-right')) return;
+            const t = e.touches[0];
+            if (t.clientX > 32) return;
+            edgeTracking = true;
+            edgeSwiping = false;
+            edgeStartX = t.clientX;
+            edgeStartY = t.clientY;
+            edgeStartTime = performance.now();
+        }, { passive: true });
+
+        hostApp.addEventListener('touchmove', (e) => {
+            if (!edgeTracking) return;
+            const t = e.touches[0];
+            const dx = t.clientX - edgeStartX;
+            const dy = Math.abs(t.clientY - edgeStartY);
+            if (!edgeSwiping) {
+                if (dx > 8 && dx > dy * 1.2) {
+                    edgeSwiping = true;
+                    hostApp.style.animation = 'none';
+                    hostApp.style.transition = 'none';
+                } else if (dy > 12) {
+                    edgeTracking = false;
+                    return;
+                }
+            }
+            if (edgeSwiping) {
+                if (e.cancelable) e.preventDefault();
+                const tx = Math.max(0, dx);
+                hostApp.style.transform = `translateX(${tx}px)`;
+            }
+        }, { passive: false });
+
+        function finishEdgeSwipe(e) {
+            if (!edgeTracking) return;
+            edgeTracking = false;
+            if (!edgeSwiping) return;
+            edgeSwiping = false;
+
+            const t = e.changedTouches[0];
+            const dx = Math.max(0, t.clientX - edgeStartX);
+            const dt = Math.max(1, performance.now() - edgeStartTime);
+            const velocity = dx / dt;
+            const width = hostApp.offsetWidth || window.innerWidth;
+
+            if (dx > width * 0.3 || velocity > 0.45) {
+                hostApp.style.transition = 'transform 0.24s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                hostApp.style.transform = 'translateX(100%)';
+                hostApp.classList.add('closing-right');
+                const backLink = hostApp.querySelector('.gos-back-btn');
+                const fallbackHref = backLink ? backLink.getAttribute('href') : 'index.html';
+                setTimeout(() => {
+                    if (window.self !== window.top) {
+                        window.parent.postMessage({ type: 'kaspi-close-overlay' }, '*');
+                    } else {
+                        window.location.href = fallbackHref;
+                    }
+                }, 240);
+            } else {
+                hostApp.style.transition = 'transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1)';
+                hostApp.style.transform = 'translateX(0)';
+            }
+        }
+
+        hostApp.addEventListener('touchend', finishEdgeSwipe, { passive: true });
+        hostApp.addEventListener('touchcancel', finishEdgeSwipe, { passive: true });
+    }
+})();
+
+// === CHATS & KASPI GUIDE ===
+(function () {
+    const chatFeed = document.getElementById('chatFeed');
+    if (chatFeed) {
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    const guideFeed = document.getElementById('guideFeed');
+    const guideInput = document.getElementById('guideInput');
+    const guideActionBtn = document.getElementById('guideActionBtn');
+    if (!guideFeed || !guideInput || !guideActionBtn) return;
+
+    let typingRow = null;
+    let typingStartTimer = null;
+    let typingStopTimer = null;
+
+    function formatNow() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function removeTyping() {
+        if (typingRow && typingRow.parentNode) {
+            typingRow.remove();
+        }
+        typingRow = null;
+    }
+
+    function showTypingFor5s() {
+        clearTimeout(typingStartTimer);
+        clearTimeout(typingStopTimer);
+        removeTyping();
+
+        typingStartTimer = setTimeout(() => {
+            typingRow = document.createElement('div');
+            typingRow.className = 'chat-msg-row incoming';
+            typingRow.innerHTML = `
+                <span class="chat-avatar"><img src="messages/icon_red.png" alt="" class="chat-avatar-img"></span>
+                <div class="guide-typing-bubble" aria-label="Kaspi Гид печатает">
+                    <span class="guide-typing-dot"></span>
+                    <span class="guide-typing-dot"></span>
+                    <span class="guide-typing-dot"></span>
+                </div>
+            `;
+            guideFeed.appendChild(typingRow);
+            guideFeed.scrollTop = guideFeed.scrollHeight;
+
+            typingStopTimer = setTimeout(() => {
+                removeTyping();
+            }, 5000);
+        }, 250);
+    }
+
+    function sendMessage() {
+        const text = guideInput.value.trim();
+        if (!text) return;
+
+        removeTyping();
+
+        const row = document.createElement('div');
+        row.className = 'chat-msg-row outgoing';
+        row.innerHTML = `
+            <div class="chat-bubble-col">
+                <div class="chat-bubble chat-bubble-out">
+                    <div class="chat-bubble-line">${escapeHtml(text)}</div>
+                    <div class="chat-bubble-time">${formatNow()}</div>
+                </div>
+            </div>
+        `;
+        guideFeed.appendChild(row);
+        guideInput.value = '';
+        guideActionBtn.classList.remove('has-text');
+        guideFeed.scrollTop = guideFeed.scrollHeight;
+
+        showTypingFor5s();
+    }
+
+    guideInput.addEventListener('input', () => {
+        guideActionBtn.classList.toggle('has-text', guideInput.value.trim().length > 0);
+    });
+
+    guideInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    guideActionBtn.addEventListener('click', () => {
+        if (guideInput.value.trim().length > 0) {
+            sendMessage();
+        }
+    });
+})();
+
+// === HOME CATEGORY PILLS & PRODUCT FEED ===
+(function () {
+    const catsScroll = document.getElementById('feedCatsScroll');
+    const feedGrid = document.getElementById('feedGrid');
+    if (!catsScroll || !feedGrid) return;
+
+    const likedSet = new Set();
+
+    const CATALOG = {
+        rec: [
+            { id: 'rec-1', title: 'Ноутбук Apple MacBook Pro 14 Space Grey', price: '899 990 ₸', bonusPct: '3 % Б', bonusPrice: '872 990 ₸', inst: '0 • 0 • 12', monthly: '75 000 ₸', months: 'х12', ad: true, rating: '5.0', reviews: 642, img: 'https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp' },
+            { id: 'rec-2', title: 'Планшет iPad Mini 2021 Starlight', price: '269 990 ₸', inst: '0 • 0 • 12', monthly: '22 500 ₸', months: 'х12', ad: true, rating: '4.9', reviews: 420, img: 'https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp' },
+            { id: 'rec-3', title: 'Планшет Samsung Galaxy Tab S8 Plus', price: '389 990 ₸', bonusPct: '3 % Б', bonusPrice: '378 290 ₸', inst: '0 • 0 • 12', monthly: '32 500 ₸', months: 'х12', rating: '4.9', reviews: 184, img: 'https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-s8-plus-grey/thumbnail.webp' },
+            { id: 'rec-4', title: 'Смартфон Apple iPhone 13 Pro 128Gb', price: '349 990 ₸', inst: '0 • 0 • 12', monthly: '29 166 ₸', months: 'х12', rating: '4.9', reviews: 830, img: 'https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp' },
+            { id: 'rec-5', title: 'Блендер стационарный Boxed Blender', price: '24 990 ₸', bonusPct: '3 % Б', bonusPrice: '24 240 ₸', inst: '0 • 0 • 12', monthly: '2 083 ₸', months: 'х12', rating: '4.8', reviews: 215, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/thumbnail.webp' },
+            { id: 'rec-6', title: 'Смартфон Oppo A57 64Gb', price: '79 990 ₸', inst: '0 • 0 • 12', monthly: '6 666 ₸', months: 'х12', rating: '4.8', reviews: 152, img: 'https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/thumbnail.webp' },
+            { id: 'rec-7', title: 'Микроволновая печь Microwave Oven', price: '44 990 ₸', bonusPct: '3 % Б', bonusPrice: '43 640 ₸', inst: '0 • 0 • 12', monthly: '3 750 ₸', months: 'х12', rating: '4.9', reviews: 318, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/microwave-oven/thumbnail.webp' },
+            { id: 'rec-8', title: 'Электроплита компактная Electric Stove', price: '19 990 ₸', inst: '0 • 0 • 12', monthly: '1 666 ₸', months: 'х12', rating: '4.7', reviews: 96, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/electric-stove/thumbnail.webp' },
+            { id: 'rec-9', title: 'Погружной блендер Hand Blender', price: '16 500 ₸', bonusPct: '3 % Б', bonusPrice: '16 005 ₸', inst: '0 • 0 • 12', monthly: '5 500 ₸', months: 'х3', rating: '4.9', reviews: 244, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/hand-blender/thumbnail.webp' },
+            { id: 'rec-10', title: 'Смартфон Apple iPhone 6 64Gb', price: '64 990 ₸', inst: '0 • 0 • 12', monthly: '5 416 ₸', months: 'х12', rating: '4.8', reviews: 510, img: 'https://cdn.dummyjson.com/product-images/smartphones/iphone-6/thumbnail.webp' },
+            { id: 'rec-11', title: 'Самокат скутер Scooter City', price: '389 990 ₸', bonusPct: '3 % Б', bonusPrice: '378 290 ₸', inst: '0 • 0 • 12', monthly: '32 500 ₸', months: 'х12', rating: '4.9', reviews: 38, img: 'https://cdn.dummyjson.com/product-images/motorcycle/scooter-motorcycle/thumbnail.webp' },
+            { id: 'rec-12', title: 'Смартфон Apple iPhone 5s 32Gb', price: '49 990 ₸', inst: '0 • 0 • 12', monthly: '4 166 ₸', months: 'х12', rating: '4.7', reviews: 187, img: 'https://cdn.dummyjson.com/product-images/smartphones/iphone-5s/thumbnail.webp' }
+        ],
+        home: [
+            { id: 'home-1', title: 'Диван угловой Knoll Бежевый', price: '289 990 ₸', bonusPct: '3 % Б', bonusPrice: '281 290 ₸', inst: '0 • 0 • 12', monthly: '24 166 ₸', months: 'х12', ad: true, rating: '4.9', reviews: 48, img: 'https://cdn.dummyjson.com/product-images/furniture/annibale-colombo-sofa/thumbnail.webp' },
+            { id: 'home-2', title: 'Настольная лампа для дома', price: '14 990 ₸', inst: '0 • 0 • 12', monthly: '4 997 ₸', months: 'х3', rating: '4.8', reviews: 129, img: 'https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/thumbnail.webp' },
+            { id: 'home-3', title: 'Деревянный стул Knoll Saarinen', price: '49 990 ₸', bonusPct: '3 % Б', bonusPrice: '48 490 ₸', inst: '0 • 0 • 12', monthly: '4 166 ₸', months: 'х12', rating: '4.9', reviews: 76, img: 'https://cdn.dummyjson.com/product-images/furniture/knoll-saarinen-executive-conference-chair/thumbnail.webp' },
+            { id: 'home-4', title: 'Тумба с раковиной и зеркалом', price: '129 990 ₸', inst: '0 • 0 • 12', monthly: '10 833 ₸', months: 'х12', rating: '4.8', reviews: 44, img: 'https://cdn.dummyjson.com/product-images/furniture/wooden-bathroom-sink-with-mirror/thumbnail.webp' },
+            { id: 'home-5', title: 'Сковорода вок Carbon Steel Wok', price: '18 500 ₸', bonusPct: '3 % Б', bonusPrice: '17 945 ₸', inst: '0 • 0 • 12', monthly: '1 542 ₸', months: 'х12', rating: '4.9', reviews: 310, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/carbon-steel-wok/thumbnail.webp' },
+            { id: 'home-6', title: 'Декоративное растение в кашпо', price: '8 900 ₸', inst: '0 • 0 • 12', monthly: '2 967 ₸', months: 'х3', rating: '4.8', reviews: 92, img: 'https://cdn.dummyjson.com/product-images/home-decoration/plant-pot/thumbnail.webp' },
+            { id: 'home-7', title: 'Кастрюля с крышкой Silver Pot', price: '15 990 ₸', bonusPct: '3 % Б', bonusPrice: '15 510 ₸', inst: '0 • 0 • 12', monthly: '5 330 ₸', months: 'х3', rating: '4.9', reviews: 164, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/silver-pot-with-glass-cap/thumbnail.webp' },
+            { id: 'home-8', title: 'Сковорода антипригарная Pan 26 см', price: '12 490 ₸', inst: '0 • 0 • 12', monthly: '4 164 ₸', months: 'х3', rating: '4.8', reviews: 230, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/pan/thumbnail.webp' },
+            { id: 'home-9', title: 'Органайзер для специй Spice Rack', price: '9 900 ₸', bonusPct: '3 % Б', bonusPrice: '9 603 ₸', inst: '0 • 0 • 12', monthly: '3 300 ₸', months: 'х3', rating: '4.9', reviews: 118, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/spice-rack/thumbnail.webp' },
+            { id: 'home-10', title: 'Разделочная доска Chopping Board', price: '4 990 ₸', inst: '0 • 0 • 12', monthly: '1 664 ₸', months: 'х3', rating: '4.9', reviews: 412, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/chopping-board/thumbnail.webp' },
+            { id: 'home-11', title: 'Ланч-бокс с отделениями Lunch Box', price: '6 500 ₸', bonusPct: '3 % Б', bonusPrice: '6 305 ₸', inst: '0 • 0 • 12', monthly: '2 167 ₸', months: 'х3', rating: '4.8', reviews: 175, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/lunch-box/thumbnail.webp' },
+            { id: 'home-12', title: 'Декор для интерьера Showpiece Plant', price: '11 200 ₸', inst: '0 • 0 • 12', monthly: '3 734 ₸', months: 'х3', rating: '4.7', reviews: 61, img: 'https://cdn.dummyjson.com/product-images/home-decoration/house-showpiece-plant/thumbnail.webp' }
+        ],
+        clothes: [
+            { id: 'cl-1', title: 'Рубашка мужская Blue Plaid', price: '12 990 ₸', bonusPct: '3 % Б', bonusPrice: '12 600 ₸', inst: '0 • 0 • 12', monthly: '4 330 ₸', months: 'х3', ad: true, rating: '4.9', reviews: 185, img: 'https://cdn.dummyjson.com/product-images/mens-shirts/blue-&-black-check-shirt/thumbnail.webp' },
+            { id: 'cl-2', title: 'Футболка мужская Aorus Black', price: '9 900 ₸', inst: '0 • 0 • 12', monthly: '3 300 ₸', months: 'х3', rating: '4.8', reviews: 94, img: 'https://cdn.dummyjson.com/product-images/mens-shirts/gigabyte-aorus-men-tshirt/thumbnail.webp' },
+            { id: 'cl-3', title: 'Платье летнее Corset Black', price: '24 990 ₸', bonusPct: '3 % Б', bonusPrice: '24 240 ₸', inst: '0 • 0 • 12', monthly: '2 083 ₸', months: 'х12', rating: '5.0', reviews: 211, img: 'https://cdn.dummyjson.com/product-images/womens-dresses/corset-leather-with-skirt/thumbnail.webp' },
+            { id: 'cl-4', title: 'Костюм женский Marni Red & Black', price: '34 500 ₸', inst: '0 • 0 • 12', monthly: '2 875 ₸', months: 'х12', rating: '4.9', reviews: 67, img: 'https://cdn.dummyjson.com/product-images/womens-dresses/marni-red-&-black-suit/thumbnail.webp' },
+            { id: 'cl-5', title: 'Платье женское Blue Frock', price: '15 990 ₸', inst: '0 • 0 • 12', monthly: '5 330 ₸', months: 'х3', rating: '4.7', reviews: 140, img: 'https://cdn.dummyjson.com/product-images/tops/blue-frock/thumbnail.webp' },
+            { id: 'cl-6', title: 'Рубашка мужская Man Plaid', price: '14 900 ₸', bonusPct: '3 % Б', bonusPrice: '14 453 ₸', inst: '0 • 0 • 12', monthly: '4 967 ₸', months: 'х3', rating: '4.9', reviews: 112, img: 'https://cdn.dummyjson.com/product-images/mens-shirts/man-plaid-shirt/thumbnail.webp' },
+            { id: 'cl-7', title: 'Вечернее платье Black Women Gown', price: '42 990 ₸', bonusPct: '3 % Б', bonusPrice: '41 700 ₸', inst: '0 • 0 • 12', monthly: '3 583 ₸', months: 'х12', rating: '5.0', reviews: 88, img: 'https://cdn.dummyjson.com/product-images/womens-dresses/black-women\'s-gown/thumbnail.webp' },
+            { id: 'cl-8', title: 'Платье женское Tartan Dress', price: '19 500 ₸', inst: '0 • 0 • 12', monthly: '6 500 ₸', months: 'х3', rating: '4.8', reviews: 73, img: 'https://cdn.dummyjson.com/product-images/tops/tartan-dress/thumbnail.webp' },
+            { id: 'cl-9', title: 'Летнее платье Girl Summer Dress', price: '13 990 ₸', bonusPct: '3 % Б', bonusPrice: '13 570 ₸', inst: '0 • 0 • 12', monthly: '4 664 ₸', months: 'х3', rating: '4.9', reviews: 156, img: 'https://cdn.dummyjson.com/product-images/tops/girl-summer-dress/thumbnail.webp' },
+            { id: 'cl-10', title: 'Рубашка мужская Check Shirt', price: '15 490 ₸', inst: '0 • 0 • 12', monthly: '5 164 ₸', months: 'х3', rating: '4.8', reviews: 64, img: 'https://cdn.dummyjson.com/product-images/mens-shirts/men-check-shirt/thumbnail.webp' },
+            { id: 'cl-11', title: 'Повседневное платье Gray Dress', price: '16 900 ₸', bonusPct: '3 % Б', bonusPrice: '16 393 ₸', inst: '0 • 0 • 12', monthly: '5 634 ₸', months: 'х3', rating: '4.7', reviews: 91, img: 'https://cdn.dummyjson.com/product-images/tops/gray-dress/thumbnail.webp' },
+            { id: 'cl-12', title: 'Юбка с корсетом Corset Skirt', price: '22 990 ₸', inst: '0 • 0 • 12', monthly: '1 916 ₸', months: 'х12', rating: '4.9', reviews: 129, img: 'https://cdn.dummyjson.com/product-images/womens-dresses/corset-with-black-skirt/thumbnail.webp' }
+        ],
+        jewelry: [
+            { id: 'jw-1', title: 'Серьги серебряные Green Crystal', price: '19 990 ₸', bonusPct: '3 % Б', bonusPrice: '19 390 ₸', inst: '0 • 0 • 12', monthly: '1 666 ₸', months: 'х12', ad: true, rating: '5.0', reviews: 88, img: 'https://cdn.dummyjson.com/product-images/womens-jewellery/green-crystal-earring/thumbnail.webp' },
+            { id: 'jw-2', title: 'Серьги с кристаллами Tropical', price: '28 500 ₸', inst: '0 • 0 • 12', monthly: '2 375 ₸', months: 'х12', rating: '4.9', reviews: 54, img: 'https://cdn.dummyjson.com/product-images/womens-jewellery/tropical-earring/thumbnail.webp' },
+            { id: 'jw-3', title: 'Часы женские IWC Automatic Steel', price: '680 000 ₸', bonusPct: '3 % Б', bonusPrice: '659 600 ₸', inst: '0 • 0 • 12', monthly: '56 667 ₸', months: 'х12', rating: '5.0', reviews: 19, img: 'https://cdn.dummyjson.com/product-images/womens-watches/iwc-ingenieur-automatic-steel/thumbnail.webp' },
+            { id: 'jw-4', title: 'Часы женские Rolex Datejust', price: '420 000 ₸', inst: '0 • 0 • 12', monthly: '35 000 ₸', months: 'х12', rating: '4.9', reviews: 27, img: 'https://cdn.dummyjson.com/product-images/womens-watches/rolex-datejust-women/thumbnail.webp' },
+            { id: 'jw-5', title: 'Серьги золочёные Green Oval', price: '15 900 ₸', bonusPct: '3 % Б', bonusPrice: '15 423 ₸', inst: '0 • 0 • 12', monthly: '5 300 ₸', months: 'х3', rating: '4.8', reviews: 103, img: 'https://cdn.dummyjson.com/product-images/womens-jewellery/green-oval-earring/thumbnail.webp' },
+            { id: 'jw-6', title: 'Часы женские Watch Gold', price: '54 990 ₸', inst: '0 • 0 • 12', monthly: '4 583 ₸', months: 'х12', rating: '4.9', reviews: 141, img: 'https://cdn.dummyjson.com/product-images/womens-watches/watch-gold-for-women/thumbnail.webp' },
+            { id: 'jw-7', title: 'Часы мужские Rolex Cellini Black', price: '840 000 ₸', bonusPct: '3 % Б', bonusPrice: '814 800 ₸', inst: '0 • 0 • 12', monthly: '70 000 ₸', months: 'х12', rating: '5.0', reviews: 31, img: 'https://cdn.dummyjson.com/product-images/mens-watches/rolex-cellini-date-black-dial/thumbnail.webp' },
+            { id: 'jw-8', title: 'Часы женские Wrist Watch Classic', price: '39 990 ₸', inst: '0 • 0 • 12', monthly: '3 333 ₸', months: 'х12', rating: '4.8', reviews: 66, img: 'https://cdn.dummyjson.com/product-images/womens-watches/women\'s-wrist-watch/thumbnail.webp' },
+            { id: 'jw-9', title: 'Часы мужские Brown Leather Belt', price: '45 990 ₸', bonusPct: '3 % Б', bonusPrice: '44 610 ₸', inst: '0 • 0 • 12', monthly: '3 833 ₸', months: 'х12', rating: '4.9', reviews: 112, img: 'https://cdn.dummyjson.com/product-images/mens-watches/brown-leather-belt-watch/thumbnail.webp' },
+            { id: 'jw-10', title: 'Часы мужские Rolex Datejust', price: '590 000 ₸', inst: '0 • 0 • 12', monthly: '49 167 ₸', months: 'х12', rating: '5.0', reviews: 24, img: 'https://cdn.dummyjson.com/product-images/mens-watches/rolex-datejust/thumbnail.webp' }
+        ],
+        beauty: [
+            { id: 'bt-1', title: 'Парфюмерная вода Chanel Coco Noir', price: '74 990 ₸', bonusPct: '3 % Б', bonusPrice: '72 740 ₸', inst: '0 • 0 • 12', monthly: '6 250 ₸', months: 'х12', ad: true, rating: '5.0', reviews: 412, img: 'https://cdn.dummyjson.com/product-images/fragrances/chanel-coco-noir-eau-de/thumbnail.webp' },
+            { id: 'bt-2', title: 'Гель для душа Olay Ultra Moisture', price: '4 990 ₸', inst: '0 • 0 • 12', monthly: '1 664 ₸', months: 'х3', rating: '4.9', reviews: 280, img: 'https://cdn.dummyjson.com/product-images/skin-care/olay-ultra-moisture-shea-butter-body-wash/thumbnail.webp' },
+            { id: 'bt-3', title: 'Тушь для ресниц Essence Lash', price: '3 490 ₸', bonusPct: '3 % Б', bonusPrice: '3 385 ₸', inst: '0 • 0 • 12', monthly: '1 164 ₸', months: 'х3', rating: '4.9', reviews: 890, img: 'https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp' },
+            { id: 'bt-4', title: 'Помада матовая Red Lipstick', price: '6 990 ₸', inst: '0 • 0 • 12', monthly: '2 330 ₸', months: 'х3', rating: '4.8', reviews: 175, img: 'https://cdn.dummyjson.com/product-images/beauty/red-lipstick/thumbnail.webp' },
+            { id: 'bt-5', title: 'Аромат Dior J\'adore 100 мл', price: '68 500 ₸', bonusPct: '3 % Б', bonusPrice: '66 445 ₸', inst: '0 • 0 • 12', monthly: '5 709 ₸', months: 'х12', rating: '5.0', reviews: 334, img: 'https://cdn.dummyjson.com/product-images/fragrances/dior-j\'adore/thumbnail.webp' },
+            { id: 'bt-6', title: 'Лосьон для тела Vaseline Intensive', price: '4 200 ₸', inst: '0 • 0 • 12', monthly: '1 400 ₸', months: 'х3', rating: '4.9', reviews: 510, img: 'https://cdn.dummyjson.com/product-images/skin-care/vaseline-men-body-and-face-lotion/thumbnail.webp' },
+            { id: 'bt-7', title: 'Пудра компактная Powder Canister', price: '7 990 ₸', bonusPct: '3 % Б', bonusPrice: '7 750 ₸', inst: '0 • 0 • 12', monthly: '2 664 ₸', months: 'х3', rating: '4.8', reviews: 215, img: 'https://cdn.dummyjson.com/product-images/beauty/powder-canister/thumbnail.webp' },
+            { id: 'bt-8', title: 'Лак для ногтей Red Nail Polish', price: '2 490 ₸', inst: '0 • 0 • 12', monthly: '830 ₸', months: 'х3', rating: '4.9', reviews: 342, img: 'https://cdn.dummyjson.com/product-images/beauty/red-nail-polish/thumbnail.webp' },
+            { id: 'bt-9', title: 'Мыло жидкое Attitude Super Leaves', price: '3 890 ₸', bonusPct: '3 % Б', bonusPrice: '3 773 ₸', inst: '0 • 0 • 12', monthly: '1 297 ₸', months: 'х3', rating: '4.9', reviews: 164, img: 'https://cdn.dummyjson.com/product-images/skin-care/attitude-super-leaves-hand-soap/thumbnail.webp' },
+            { id: 'bt-10', title: 'Палетка теней с зеркалом', price: '9 490 ₸', inst: '0 • 0 • 12', monthly: '3 164 ₸', months: 'х3', rating: '4.8', reviews: 198, img: 'https://cdn.dummyjson.com/product-images/beauty/eyeshadow-palette-with-mirror/thumbnail.webp' }
+        ],
+        shoes: [
+            { id: 'sh-1', title: 'Кеды Nike Baseball Cleats', price: '54 500 ₸', bonusPct: '3 % Б', bonusPrice: '52 865 ₸', inst: '0 • 0 • 12', monthly: '4 542 ₸', months: 'х12', ad: true, rating: '4.9', reviews: 64, img: 'https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/thumbnail.webp' },
+            { id: 'sh-2', title: 'Сникерсы Off White & Red', price: '36 900 ₸', inst: '0 • 0 • 12', monthly: '3 075 ₸', months: 'х12', rating: '4.9', reviews: 148, img: 'https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-&-red/thumbnail.webp' },
+            { id: 'sh-3', title: 'Туфли женские Black & Brown Slip', price: '28 990 ₸', inst: '0 • 0 • 12', monthly: '2 416 ₸', months: 'х12', rating: '4.8', reviews: 112, img: 'https://cdn.dummyjson.com/product-images/womens-shoes/black-&-brown-slipper/thumbnail.webp' },
+            { id: 'sh-4', title: 'Туфли лодочки Calvin Klein Heel', price: '49 990 ₸', bonusPct: '3 % Б', bonusPrice: '48 490 ₸', inst: '0 • 0 • 12', monthly: '4 166 ₸', months: 'х12', rating: '4.9', reviews: 77, img: 'https://cdn.dummyjson.com/product-images/womens-shoes/calvin-klein-heel-shoes/thumbnail.webp' },
+            { id: 'sh-5', title: 'Туфли женские Golden Shoes', price: '32 500 ₸', inst: '0 • 0 • 12', monthly: '2 709 ₸', months: 'х12', rating: '4.8', reviews: 53, img: 'https://cdn.dummyjson.com/product-images/womens-shoes/golden-shoes-woman/thumbnail.webp' },
+            { id: 'sh-6', title: 'Туфли женские Red Shoes', price: '29 990 ₸', bonusPct: '3 % Б', bonusPrice: '29 090 ₸', inst: '0 • 0 • 12', monthly: '2 500 ₸', months: 'х12', rating: '4.9', reviews: 91, img: 'https://cdn.dummyjson.com/product-images/womens-shoes/red-shoes/thumbnail.webp' },
+            { id: 'sh-7', title: 'Босоножки женские Pampi Shoes', price: '21 900 ₸', inst: '0 • 0 • 12', monthly: '1 825 ₸', months: 'х12', rating: '4.8', reviews: 84, img: 'https://cdn.dummyjson.com/product-images/womens-shoes/pampi-shoes/thumbnail.webp' },
+            { id: 'sh-8', title: 'Кроссовки Sports Sneakers White Red', price: '38 990 ₸', bonusPct: '3 % Б', bonusPrice: '37 820 ₸', inst: '0 • 0 • 12', monthly: '3 250 ₸', months: 'х12', rating: '4.9', reviews: 132, img: 'https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/thumbnail.webp' }
+        ],
+        accessories: [
+            { id: 'ac-1', title: 'Солнцезащитные очки Classic Sun', price: '14 500 ₸', bonusPct: '3 % Б', bonusPrice: '14 065 ₸', inst: '0 • 0 • 12', monthly: '4 834 ₸', months: 'х3', ad: true, rating: '4.8', reviews: 86, img: 'https://cdn.dummyjson.com/product-images/sunglasses/classic-sun-glasses/thumbnail.webp' },
+            { id: 'ac-2', title: 'Очки солнцезащитные Black Sun', price: '16 990 ₸', inst: '0 • 0 • 12', monthly: '5 664 ₸', months: 'х3', rating: '4.9', reviews: 112, img: 'https://cdn.dummyjson.com/product-images/sunglasses/black-sun-glasses/thumbnail.webp' },
+            { id: 'ac-3', title: 'Сумка женская Blue Handbag', price: '34 990 ₸', bonusPct: '3 % Б', bonusPrice: '33 940 ₸', inst: '0 • 0 • 12', monthly: '2 916 ₸', months: 'х12', rating: '4.9', reviews: 59, img: 'https://cdn.dummyjson.com/product-images/womens-bags/blue-women\'s-handbag/thumbnail.webp' },
+            { id: 'ac-4', title: 'Сумка Prada Women Bag', price: '149 990 ₸', inst: '0 • 0 • 12', monthly: '12 500 ₸', months: 'х12', rating: '5.0', reviews: 41, img: 'https://cdn.dummyjson.com/product-images/womens-bags/prada-women-bag/thumbnail.webp' },
+            { id: 'ac-5', title: 'Рюкзак White Faux Leather', price: '22 500 ₸', bonusPct: '3 % Б', bonusPrice: '21 825 ₸', inst: '0 • 0 • 12', monthly: '1 875 ₸', months: 'х12', rating: '4.8', reviews: 134, img: 'https://cdn.dummyjson.com/product-images/womens-bags/white-faux-leather-backpack/thumbnail.webp' },
+            { id: 'ac-6', title: 'Сумка Heshe Leather Bag', price: '42 990 ₸', inst: '0 • 0 • 12', monthly: '3 583 ₸', months: 'х12', rating: '4.9', reviews: 78, img: 'https://cdn.dummyjson.com/product-images/womens-bags/heshe-women\'s-leather-bag/thumbnail.webp' },
+            { id: 'ac-7', title: 'Очки Green & Black Glasses', price: '12 900 ₸', bonusPct: '3 % Б', bonusPrice: '12 513 ₸', inst: '0 • 0 • 12', monthly: '4 300 ₸', months: 'х3', rating: '4.8', reviews: 63, img: 'https://cdn.dummyjson.com/product-images/sunglasses/green-and-black-glasses/thumbnail.webp' },
+            { id: 'ac-8', title: 'Очки солнцезащитные Party', price: '9 990 ₸', inst: '0 • 0 • 12', monthly: '3 330 ₸', months: 'х3', rating: '4.7', reviews: 47, img: 'https://cdn.dummyjson.com/product-images/sunglasses/party-glasses/thumbnail.webp' }
+        ],
+        books: [
+            { id: 'bk-1', title: 'Мяч для американского футбола', price: '16 990 ₸', bonusPct: '3 % Б', bonusPrice: '16 480 ₸', inst: '0 • 0 • 12', monthly: '5 664 ₸', months: 'х3', ad: true, rating: '4.9', reviews: 204, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/american-football/thumbnail.webp' },
+            { id: 'bk-2', title: 'Мяч баскетбольный Wilson NBA', price: '19 500 ₸', inst: '0 • 0 • 12', monthly: '6 500 ₸', months: 'х3', rating: '4.8', reviews: 135, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/basketball/thumbnail.webp' },
+            { id: 'bk-3', title: 'Баскетбольное кольцо с сеткой', price: '24 900 ₸', bonusPct: '3 % Б', bonusPrice: '24 153 ₸', inst: '0 • 0 • 12', monthly: '2 075 ₸', months: 'х12', rating: '4.9', reviews: 72, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/basketball-rim/thumbnail.webp' },
+            { id: 'bk-4', title: 'Перчатка бейсбольная Pro', price: '18 900 ₸', inst: '0 • 0 • 12', monthly: '6 300 ₸', months: 'х3', rating: '4.7', reviews: 41, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/baseball-glove/thumbnail.webp' },
+            { id: 'bk-5', title: 'Мяч бейсбольный тренировочный', price: '5 900 ₸', inst: '0 • 0 • 12', monthly: '1 967 ₸', months: 'х3', rating: '4.8', reviews: 38, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/baseball-ball/thumbnail.webp' },
+            { id: 'bk-6', title: 'Мяч для крикета Classic Red', price: '6 490 ₸', bonusPct: '3 % Б', bonusPrice: '6 295 ₸', inst: '0 • 0 • 12', monthly: '2 164 ₸', months: 'х3', rating: '4.9', reviews: 95, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/cricket-ball/thumbnail.webp' },
+            { id: 'bk-7', title: 'Ракетка для тенниса Pro Carbon', price: '39 990 ₸', inst: '0 • 0 • 12', monthly: '3 333 ₸', months: 'х12', rating: '4.9', reviews: 72, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/tennis-racket/thumbnail.webp' },
+            { id: 'bk-8', title: 'Шлем защитный спортивный', price: '21 990 ₸', bonusPct: '3 % Б', bonusPrice: '21 330 ₸', inst: '0 • 0 • 12', monthly: '7 330 ₸', months: 'х3', rating: '4.9', reviews: 81, img: 'https://cdn.dummyjson.com/product-images/sports-accessories/cricket-helmet/thumbnail.webp' }
+        ],
+        discounts: [
+            { id: 'ds-1', title: 'Планшет Samsung Galaxy Tab White', price: '139 990 ₸', monthly: '11 666 ₸', months: 'х12', ad: true, rating: '4.8', reviews: 87, img: 'https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-white/thumbnail.webp' },
+            { id: 'ds-2', title: 'Кровать двуспальная Colombo Bed', price: '249 990 ₸', monthly: '20 833 ₸', months: 'х12', rating: '4.9', reviews: 34, img: 'https://cdn.dummyjson.com/product-images/furniture/annibale-colombo-bed/thumbnail.webp' },
+            { id: 'ds-3', title: 'Декор подвесной Decoration Swing', price: '11 990 ₸', monthly: '3 997 ₸', months: 'х3', rating: '4.8', reviews: 95, img: 'https://cdn.dummyjson.com/product-images/home-decoration/decoration-swing/thumbnail.webp' },
+            { id: 'ds-4', title: 'Фоторамка Family Tree Frame', price: '7 990 ₸', monthly: '2 664 ₸', months: 'х3', rating: '4.8', reviews: 52, img: 'https://cdn.dummyjson.com/product-images/home-decoration/family-tree-photo-frame/thumbnail.webp' },
+            { id: 'ds-5', title: 'Аромат Gucci Bloom Eau de', price: '54 990 ₸', monthly: '4 583 ₸', months: 'х12', rating: '4.9', reviews: 146, img: 'https://cdn.dummyjson.com/product-images/fragrances/gucci-bloom-eau-de/thumbnail.webp' },
+            { id: 'ds-6', title: 'Палетка теней Eyeshadow Palette', price: '8 490 ₸', monthly: '2 830 ₸', months: 'х3', rating: '4.8', reviews: 164, img: 'https://cdn.dummyjson.com/product-images/beauty/eyeshadow-palette-with-mirror/thumbnail.webp' },
+            { id: 'ds-7', title: 'Подставка для кружек Mug Tree', price: '5 490 ₸', monthly: '1 830 ₸', months: 'х3', rating: '4.8', reviews: 112, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/mug-tree-stand/thumbnail.webp' },
+            { id: 'ds-8', title: 'Поднос сервировочный Tray', price: '4 990 ₸', monthly: '1 664 ₸', months: 'х3', rating: '4.7', reviews: 63, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/tray/thumbnail.webp' }
+        ],
+        bonuses: [
+            { id: 'bn-1', title: 'Часы Rolex Cellini Moonphase', price: '950 000 ₸', bonusPct: '3 % Б', bonusPrice: '921 500 ₸', inst: '0 • 0 • 12', monthly: '79 167 ₸', months: 'х12', ad: true, rating: '5.0', reviews: 22, img: 'https://cdn.dummyjson.com/product-images/mens-watches/rolex-cellini-moonphase/thumbnail.webp' },
+            { id: 'bn-2', title: 'Часы мужские Rolex Submariner', price: '780 000 ₸', bonusPct: '3 % Б', bonusPrice: '756 600 ₸', inst: '0 • 0 • 12', monthly: '65 000 ₸', months: 'х12', rating: '4.9', reviews: 41, img: 'https://cdn.dummyjson.com/product-images/mens-watches/rolex-submariner-watch/thumbnail.webp' },
+            { id: 'bn-3', title: 'Аромат Calvin Klein CK One', price: '29 990 ₸', bonusPct: '3 % Б', bonusPrice: '29 090 ₸', inst: '0 • 0 • 12', monthly: '2 500 ₸', months: 'х12', rating: '4.9', reviews: 318, img: 'https://cdn.dummyjson.com/product-images/fragrances/calvin-klein-ck-one/thumbnail.webp' },
+            { id: 'bn-4', title: 'Парфюм Dolce Shine Eau de', price: '44 990 ₸', bonusPct: '3 % Б', bonusPrice: '43 640 ₸', inst: '0 • 0 • 12', monthly: '3 750 ₸', months: 'х12', rating: '5.0', reviews: 120, img: 'https://cdn.dummyjson.com/product-images/fragrances/dolce-shine-eau-de/thumbnail.webp' },
+            { id: 'bn-5', title: 'Тумба прикроватная African Cherry', price: '64 990 ₸', bonusPct: '3 % Б', bonusPrice: '63 040 ₸', inst: '0 • 0 • 12', monthly: '5 416 ₸', months: 'х12', rating: '4.9', reviews: 57, img: 'https://cdn.dummyjson.com/product-images/furniture/bedside-table-african-cherry/thumbnail.webp' },
+            { id: 'bn-6', title: 'Сумка женская Handbag Black', price: '27 990 ₸', bonusPct: '3 % Б', bonusPrice: '27 150 ₸', inst: '0 • 0 • 12', monthly: '2 333 ₸', months: 'х12', rating: '4.9', reviews: 163, img: 'https://cdn.dummyjson.com/product-images/womens-bags/women-handbag-black/thumbnail.webp' },
+            { id: 'bn-7', title: 'Часы женские Rolex Cellini', price: '620 000 ₸', bonusPct: '3 % Б', bonusPrice: '601 400 ₸', inst: '0 • 0 • 12', monthly: '51 667 ₸', months: 'х12', rating: '5.0', reviews: 19, img: 'https://cdn.dummyjson.com/product-images/womens-watches/rolex-cellini-moonphase/thumbnail.webp' },
+            { id: 'bn-8', title: 'Микроволновая печь Microwave Oven', price: '44 990 ₸', bonusPct: '3 % Б', bonusPrice: '43 640 ₸', inst: '0 • 0 • 12', monthly: '3 750 ₸', months: 'х12', rating: '4.9', reviews: 318, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/microwave-oven/thumbnail.webp' }
+        ]
+    };
+
+    function renderFeed(cat) {
+        const items = CATALOG[cat] || CATALOG.rec;
+        const isDiscountCat = cat === 'discounts';
+        feedGrid.innerHTML = items.map((p) => {
+            const isLiked = likedSet.has(p.id);
+            const badgesHtml = isDiscountCat
+                ? ''
+                : `<div class="feed-badges"><img src="SVG/bonus 0012.png" alt="3% Б 0-0-12" class="feed-badge-img" draggable="false"></div>`;
+            const adHtml = p.ad ? `<div class="feed-ad">Реклама</div>` : '';
+            const bonusLine = (!isDiscountCat && p.bonusPrice)
+                ? `<div class="feed-bonus-line">${p.bonusPrice} <span>с учетом Бонусов</span></div>`
+                : '';
+            return `
+                <div class="feed-card">
+                    <div class="feed-img-box">
+                        <img src="${p.img}" alt="${p.title}" class="feed-product-img" draggable="false">
+                        <button type="button" class="feed-heart-btn${isLiked ? ' liked' : ''}" data-like-id="${p.id}" aria-label="В избранное">
+                            <svg width="18" height="16" viewBox="0 0 20 18" fill="none">
+                                <path d="M10 16.5C10 16.5 2 11.2 2 5.8C2 3.3 4 1.5 6.3 1.5C7.8 1.5 9.2 2.3 10 3.5C10.8 2.3 12.2 1.5 13.7 1.5C16 1.5 18 3.3 18 5.8C18 11.2 10 16.5 10 16.5Z" stroke="#1C1C1E" stroke-width="1.6" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        ${badgesHtml}
+                    </div>
+                    ${adHtml}
+                    <div class="feed-price">${p.price}</div>
+                    ${bonusLine}
+                    <div class="feed-title">${p.title}</div>
+                    <div class="feed-rating">
+                        <span>${p.rating}</span>
+                        <span class="feed-star">★</span>
+                        <span class="feed-reviews">(${p.reviews})</span>
+                    </div>
+                    <div class="feed-monthly">
+                        <span class="feed-monthly-pill">${p.monthly}</span>
+                        <span>${p.months}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    renderFeed('rec');
+
+    feedGrid.addEventListener('click', (e) => {
+        const heartBtn = e.target.closest('.feed-heart-btn');
+        if (!heartBtn) return;
+        const id = heartBtn.dataset.likeId;
+        if (likedSet.has(id)) {
+            likedSet.delete(id);
+            heartBtn.classList.remove('liked');
+        } else {
+            likedSet.add(id);
+            heartBtn.classList.add('liked');
+        }
+    });
+
+    const pills = Array.from(catsScroll.querySelectorAll('.feed-cat-pill'));
+    let isDown = false, hasDragged = false, startX = 0, startScroll = 0;
+
+    pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+            if (hasDragged) return;
+            pills.forEach((p) => p.classList.remove('active'));
+            pill.classList.add('active');
+            const targetLeft = pill.offsetLeft - (catsScroll.clientWidth - pill.offsetWidth) / 2;
+            catsScroll.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+            renderFeed(pill.dataset.feedCat);
+        });
+    });
+
+    catsScroll.addEventListener('mousedown', (e) => {
+        isDown = true;
+        hasDragged = false;
+        startX = e.pageX - catsScroll.offsetLeft;
+        startScroll = catsScroll.scrollLeft;
+        catsScroll.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        catsScroll.style.cursor = 'grab';
+        setTimeout(() => { hasDragged = false; }, 0);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        const x = e.pageX - catsScroll.offsetLeft;
+        const walk = x - startX;
+        if (Math.abs(walk) > 4) hasDragged = true;
+        catsScroll.scrollLeft = startScroll - walk;
     });
 })();
