@@ -1029,15 +1029,78 @@ function enableSwipeTabs(segmented, tabsTrack) {
         pdfName: ''
     };
 
+    // === IndexedDB: хранение PDF под именами udo / pas ===
+    const IDB_NAME = 'kaspi_id_db';
+    const IDB_STORE = 'docs';
+    const IDB_KEY = isPassport ? 'pas' : 'udo';
+
+    async function idbSaveDoc(key, data) {
+        if (!window.indexedDB) return;
+        try {
+            const db = await new Promise((res, rej) => {
+                const r = indexedDB.open(IDB_NAME, 1);
+                r.onerror = () => rej(r.error);
+                r.onsuccess = () => res(r.result);
+                r.onupgradeneeded = () => {
+                    if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
+                };
+            });
+            await new Promise((res, rej) => {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(data, key);
+                tx.oncomplete = () => res();
+                tx.onerror = () => rej(tx.error);
+            });
+            db.close();
+        } catch (e) {}
+    }
+
+    async function idbLoadDoc(key) {
+        if (!window.indexedDB) return null;
+        try {
+            const db = await new Promise((res, rej) => {
+                const r = indexedDB.open(IDB_NAME, 1);
+                r.onerror = () => rej(r.error);
+                r.onsuccess = () => res(r.result);
+                r.onupgradeneeded = () => {
+                    if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
+                };
+            });
+            const data = await new Promise((res, rej) => {
+                const tx = db.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get(key);
+                req.onsuccess = () => res(req.result);
+                req.onerror = () => rej(req.error);
+            });
+            db.close();
+            return data;
+        } catch (e) { return null; }
+    }
+
     let idData = { ...defaultData };
+    let pageItemsList = [];
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) idData = { ...defaultData, ...JSON.parse(saved) };
     } catch (e) {}
 
+    // Пробуем загрузить из IndexedDB (под именами udo / pas)
+    (async () => {
+        try {
+            const idbDoc = await idbLoadDoc(IDB_KEY);
+            if (idbDoc) {
+                idData = { ...defaultData, ...JSON.parse(idbDoc) };
+            }
+        } catch (e) {}
+    })();
+
     function saveData() {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(idData));
+        } catch (e) {}
+        // Также дублируем в IndexedDB под именем udo / pas
+        try {
+            idbSaveDoc(IDB_KEY, JSON.stringify(idData));
         } catch (e) {}
     }
 
@@ -1313,110 +1376,112 @@ function enableSwipeTabs(segmented, tabsTrack) {
         pdfInput.addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-
             try {
-                if (typeof window.pdfjsLib === 'undefined') {
-                    throw new Error('pdf.js не загружен');
-                }
-                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-                    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
                 const buf = await file.arrayBuffer();
-                idData.pdfBase64 = arrayBufferToBase64(buf);
-                const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-                let fullText = '';
-                const renderedPages = [];
-                const pageItemsList = [];
-
-                function getTrimBounds(srcCanvas) {
-                    const w = srcCanvas.width;
-                    const h = srcCanvas.height;
-                    const sctx = srcCanvas.getContext('2d');
-                    const data = sctx.getImageData(0, 0, w, h).data;
-                    let minX = w, minY = h, maxX = -1, maxY = -1;
-                    for (let y = 0; y < h; y += 2) {
-                        for (let x = 0; x < w; x += 2) {
-                            const idx = (y * w + x) * 4;
-                            if (data[idx + 3] > 10 && (data[idx] < 246 || data[idx + 1] < 246 || data[idx + 2] < 246)) {
-                                if (x < minX) minX = x;
-                                if (x > maxX) maxX = x;
-                                if (y < minY) minY = y;
-                                if (y > maxY) maxY = y;
-                            }
-                        }
-                    }
-                    if (maxX <= minX || maxY <= minY) return { cx: 0, cy: 0, cw: w, ch: h };
-                    const pad = 8;
-                    const cx = Math.max(0, minX - pad);
-                    const cy = Math.max(0, minY - pad);
-                    const cw = Math.min(w - cx, maxX - minX + pad * 2);
-                    const ch = Math.min(h - cy, maxY - minY + pad * 2);
-                    return { cx, cy, cw, ch };
-                }
-
-                for (let p = 1; p <= pdf.numPages; p++) {
-                    const page = await pdf.getPage(p);
-                    const content = await page.getTextContent();
-                    fullText += content.items.map((it) => it.str).join(' ') + ' ';
-
-                    const viewport = page.getViewport({ scale: 2.5 });
-                    const canvas = document.createElement('canvas');
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-                    const ctx = canvas.getContext('2d');
-                    await page.render({ canvasContext: ctx, viewport }).promise;
-
-                    const { cx, cy, cw, ch } = getTrimBounds(canvas);
-                    const out = document.createElement('canvas');
-                    out.width = cw;
-                    out.height = ch;
-                    out.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
-                    renderedPages.push(out.toDataURL('image/png'));
-
-                    // Сохраняем координаты текстовых элементов относительно обрезанной страницы
-                    const itemsOnPage = content.items.map((it) => {
-                        const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
-                        const fontH = Math.hypot(tx[2], tx[3]) || (it.height * viewport.scale);
-                        const itemX = tx[4] - cx;
-                        const itemY = tx[5] - fontH - cy;
-                        const itemW = it.width * viewport.scale;
-                        return {
-                            pageIdx: p - 1,
-                            str: (it.str || '').trim(),
-                            xPct: itemX / cw,
-                            yPct: itemY / ch,
-                            wPct: itemW / cw,
-                            hPct: fontH / ch
-                        };
-                    }).filter((it) => it.str.length > 0);
-                    pageItemsList.push(...itemsOnPage);
-                }
-
-                idData.pdfPages = renderedPages;
-                idData.pdfName = file.name;
-                parsePdfText(fullText);
-
-                const origMap = getFieldValuesMap();
-                const boxes = {};
-                Object.keys(origMap).forEach((key) => {
-                    const val = origMap[key];
-                    if (!val) return;
-                    const found = pageItemsList.find((it) =>
-                        it.str.toUpperCase() === val.toUpperCase() ||
-                        (val.length >= 4 && it.str.toUpperCase().includes(val.toUpperCase()))
-                    );
-                    if (found) boxes[key] = found;
-                });
-
-                idData.pdfOriginal = origMap;
-                idData.pdfBoxes = boxes;
-                saveData();
-                renderAll();
-                showToast('PDF загружен');
+                await processPdfBuffer(buf, file.name);
             } catch (err) {
                 showToast('Не удалось открыть PDF');
             }
         });
+    }
+
+    async function processPdfBuffer(buf, fileName) {
+        if (typeof window.pdfjsLib === 'undefined') {
+            throw new Error('pdf.js не загружен');
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        idData.pdfBase64 = arrayBufferToBase64(buf);
+        idData.pdfName = fileName;
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        let fullText = '';
+        const renderedPages = [];
+
+        function getTrimBounds(srcCanvas) {
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            const sctx = srcCanvas.getContext('2d');
+            const data = sctx.getImageData(0, 0, w, h).data;
+            let minX = w, minY = h, maxX = -1, maxY = -1;
+            for (let y = 0; y < h; y += 2) {
+                for (let x = 0; x < w; x += 2) {
+                    const idx = (y * w + x) * 4;
+                    if (data[idx + 3] > 10 && (data[idx] < 246 || data[idx + 1] < 246 || data[idx + 2] < 246)) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxX <= minX || maxY <= minY) return { cx: 0, cy: 0, cw: w, ch: h };
+            const pad = 8;
+            const cx = Math.max(0, minX - pad);
+            const cy = Math.max(0, minY - pad);
+            const cw = Math.min(w - cx, maxX - minX + pad * 2);
+            const ch = Math.min(h - cy, maxY - minY + pad * 2);
+            return { cx, cy, cw, ch };
+        }
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            fullText += content.items.map((it) => it.str).join(' ') + ' ';
+
+            const viewport = page.getViewport({ scale: 2.5 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            const { cx, cy, cw, ch } = getTrimBounds(canvas);
+            const out = document.createElement('canvas');
+            out.width = cw;
+            out.height = ch;
+            out.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+            renderedPages.push(out.toDataURL('image/png'));
+
+            // Сохраняем координаты текстовых элементов относительно обрезанной страницы
+            const itemsOnPage = content.items.map((it) => {
+                const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
+                const fontH = Math.hypot(tx[2], tx[3]) || (it.height * viewport.scale);
+                const itemX = tx[4] - cx;
+                const itemY = tx[5] - fontH - cy;
+                const itemW = it.width * viewport.scale;
+                return {
+                    pageIdx: p - 1,
+                    str: (it.str || '').trim(),
+                    xPct: itemX / cw,
+                    yPct: itemY / ch,
+                    wPct: itemW / cw,
+                    hPct: fontH / ch
+                };
+            }).filter((it) => it.str.length > 0);
+            pageItemsList.push(...itemsOnPage);
+        }
+
+        idData.pdfPages = renderedPages;
+        idData.pdfName = fileName;
+        parsePdfText(fullText);
+
+        const origMap = getFieldValuesMap();
+        const boxes = {};
+        Object.keys(origMap).forEach((key) => {
+            const val = origMap[key];
+            if (!val) return;
+            const found = pageItemsList.find((it) =>
+                it.str.toUpperCase() === val.toUpperCase() ||
+                (val.length >= 4 && it.str.toUpperCase().includes(val.toUpperCase()))
+            );
+            if (found) boxes[key] = found;
+        });
+
+        idData.pdfOriginal = origMap;
+        idData.pdfBoxes = boxes;
+        saveData();
+        renderAll();
     }
 
     // 6. «Предъявить документ»: спиннер 0.25с + выдвижной QR и случайный 6-значный код
@@ -1510,6 +1575,34 @@ function enableSwipeTabs(segmented, tabsTrack) {
     const shareReqBtn = document.getElementById('idShareReqBtn');
     if (shareDocBtn) shareDocBtn.addEventListener('click', shareDocumentPdf);
     if (shareReqBtn) shareReqBtn.addEventListener('click', shareRequisites);
+
+    // Автозагрузка документа: сначала встроенный (docs-data.js), потом файл из папки
+    (async () => {
+        try {
+            const autoFile = isPassport ? 'pas.pdf' : 'udo.pdf';
+            const embKey = isPassport ? 'pas' : 'udo';
+
+            // Ждём, пока подгрузится pdf.js (он подключён с defer)
+            for (let i = 0; i < 100 && typeof window.pdfjsLib === 'undefined'; i++) {
+                await new Promise((r) => setTimeout(r, 50));
+            }
+            if (typeof window.pdfjsLib === 'undefined') return;
+
+            // 1) Встроенный PDF — работает даже при открытии через file:// (двойной клик)
+            if (window.KASPI_EMBEDDED_DOCS && window.KASPI_EMBEDDED_DOCS[embKey]) {
+                const u8 = base64ToUint8Array(window.KASPI_EMBEDDED_DOCS[embKey]);
+                await processPdfBuffer(u8.buffer, autoFile);
+                return;
+            }
+
+            // 2) Файл из папки проекта через fetch (если сайт открыт через сервер)
+            const resp = await fetch(autoFile);
+            if (resp.ok) {
+                const buf = await resp.arrayBuffer();
+                await processPdfBuffer(buf, autoFile);
+            }
+        } catch (e) {}
+    })();
 })();
 
 // === RECENTLY VIEWED CAROUSEL (20 товаров с реальными фото) ===
