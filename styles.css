@@ -2334,6 +2334,11 @@ html.is-embedded .bottom-nav {
     z-index: 850;
 }
 
+/* Нижняя панель скрыта во время загрузки главного экрана */
+.bottom-nav.nav-hidden {
+    display: none !important;
+}
+
 .page-overlay {
     position: absolute;
     inset: 0;

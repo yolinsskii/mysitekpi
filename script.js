@@ -11,12 +11,18 @@
         splash.style.display = 'none';
         skeleton.style.display = 'none';
         real.classList.add('visible', 'fade-in');
+        const bottomNav = document.getElementById('rootBottomNav');
+        if (bottomNav) bottomNav.classList.remove('nav-hidden');
         return;
     }
 
     // 1. Показываем лого 1 секунду
     setTimeout(() => {
         splash.classList.add('hide');
+        // Нижняя панель показываем сразу с началом интерфейса (скелетон), без опоздания
+        const bottomNav = document.getElementById('rootBottomNav');
+        if (bottomNav) bottomNav.classList.remove('nav-hidden');
+
         setTimeout(() => {
             splash.style.display = 'none';
         }, 260);
@@ -2052,7 +2058,7 @@ function enableSwipeTabs(segmented, tabsTrack) {
             { id: 'rec-1', title: 'Ноутбук Apple MacBook Pro 14 Space Grey', price: '899 990 ₸', bonusPct: '3 % Б', bonusPrice: '872 990 ₸', inst: '0 • 0 • 12', monthly: '75 000 ₸', months: 'х12', ad: true, rating: '5.0', reviews: 642, img: 'https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp' },
             { id: 'rec-2', title: 'Планшет iPad Mini 2021 Starlight', price: '269 990 ₸', inst: '0 • 0 • 12', monthly: '22 500 ₸', months: 'х12', ad: true, rating: '4.9', reviews: 420, img: 'https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp' },
             { id: 'rec-3', title: 'Планшет Samsung Galaxy Tab S8 Plus', price: '389 990 ₸', bonusPct: '3 % Б', bonusPrice: '378 290 ₸', inst: '0 • 0 • 12', monthly: '32 500 ₸', months: 'х12', rating: '4.9', reviews: 184, img: 'https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-s8-plus-grey/thumbnail.webp' },
-            { id: 'rec-4', title: 'Смартфон Apple iPhone 13 Pro 128Gb', price: '349 990 ₸', inst: '0 • 0 • 12', monthly: '29 166 ₸', months: 'х12', rating: '4.9', reviews: 830, img: 'https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/thumbnail.webp' },
+            { id: 'rec-4', title: 'Смартфон Apple iPhone 13 Pro 128Gb', price: '349 990 ₸', inst: '0 • 0 • 12', monthly: '29 166 ₸', months: 'х12', rating: '4.9', reviews: 830, img: 'https://shop.beeline.kz/binaries/content/gallery/veonmarket/products/smartphones/apple/iphone-13-pro/iphone13-2.png' },
             { id: 'rec-5', title: 'Блендер стационарный Boxed Blender', price: '24 990 ₸', bonusPct: '3 % Б', bonusPrice: '24 240 ₸', inst: '0 • 0 • 12', monthly: '2 083 ₸', months: 'х12', rating: '4.8', reviews: 215, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/thumbnail.webp' },
             { id: 'rec-6', title: 'Смартфон Oppo A57 64Gb', price: '79 990 ₸', inst: '0 • 0 • 12', monthly: '6 666 ₸', months: 'х12', rating: '4.8', reviews: 152, img: 'https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/thumbnail.webp' },
             { id: 'rec-7', title: 'Микроволновая печь Microwave Oven', price: '44 990 ₸', bonusPct: '3 % Б', bonusPrice: '43 640 ₸', inst: '0 • 0 • 12', monthly: '3 750 ₸', months: 'х12', rating: '4.9', reviews: 318, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/microwave-oven/thumbnail.webp' },
