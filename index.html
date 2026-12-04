@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=61">
+    <link rel="stylesheet" href="styles.css?v=87">
 </head>
 <body>
     <div class="app">
@@ -149,7 +149,7 @@
                     </div>
                     <span class="service-label">Платежи</span>
                 </a>
-                <a href="#" class="service-item">
+                <a href="transfers.html" class="service-item">
                     <div class="service-icon-wrapper">
                         <img src="SVG/04_perevody.svg" alt="Переводы" class="service-icon">
                     </div>
@@ -288,10 +288,15 @@
         <div class="tab-panel" id="tabMessages">
             <iframe class="page-overlay-frame" id="messagesFrame" data-src="messages.html" allow="camera; microphone" title="Сообщения"></iframe>
         </div>
+
+        <!-- Вкладка Сервисы (сохраняет состояние при переключении вкладок) -->
+        <div class="tab-panel" id="tabServices">
+            <iframe class="page-overlay-frame" id="servicesFrame" data-src="services.html" allow="camera; microphone" title="Сервисы"></iframe>
+        </div>
         </div>
 
         <!-- Нижняя навигационная панель -->
-        <nav class="bottom-nav nav-hidden" id="rootBottomNav">
+        <nav class="bottom-nav" id="rootBottomNav">
             <a href="#" class="nav-item active" id="navHome">
                 <img src="SVG/home.svg" alt="" class="nav-icon">
                 <span>Главная</span>
@@ -304,7 +309,7 @@
                 <img src="SVG/chat.svg" alt="" class="nav-icon">
                 <span>Сообщения</span>
             </a>
-            <a href="#" class="nav-item" id="navServices">
+            <a href="services.html" class="nav-item" id="navServices">
                 <img src="SVG/menu.svg" alt="" class="nav-icon">
                 <span>Сервисы</span>
             </a>
@@ -369,6 +374,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-    <script src="script.js?v=63"></script></script></script></script></script></script></script>
+    <script src="script.js?v=87"></script>
 </body>
 </html>

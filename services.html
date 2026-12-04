@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+    <title>Сервисы — Kaspi.kz</title>
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>if(window.self!==window.top)document.documentElement.classList.add('is-embedded');</script>
+    <link rel="stylesheet" href="styles.css?v=87">
+</head>
+<body>
+    <div class="app services-app">
+        <header class="srv-top">
+            <h1 class="srv-top-title">Сервисы</h1>
+            <div class="srv-lang-switch" role="group" aria-label="Язык интерфейса">
+                <button type="button" class="srv-lang-btn" data-lang="kk">Қаз</button>
+                <button type="button" class="srv-lang-btn active" data-lang="ru">Рус</button>
+            </div>
+        </header>
+
+        <main class="content srv-content">
+            <!-- Профиль / Настройки -->
+            <a href="settings.html" class="srv-profile-row">
+                <div class="srv-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 46 46" width="46" height="46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="srvSky" x1="0" y1="0" x2="0" y2="46" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#A8DCFA"/>
+                                <stop offset="60%" stop-color="#E4F4FD"/>
+                                <stop offset="100%" stop-color="#CBEBFA"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="23" cy="23" r="23" fill="url(#srvSky)"/>
+                        <circle cx="32" cy="12" r="4.2" fill="#FFF6B3"/>
+                        <path d="M0 31L13 18L24 28L33 20L46 32V46H0V31Z" fill="#68B65B"/>
+                        <path d="M13 18L18.5 23L15 24.5L13 22L9.5 24L13 18Z" fill="#F5FAFF" opacity="0.85"/>
+                        <path d="M0 35C9 32 18 33 27 36C35 38.5 41 37 46 35V46H0V35Z" fill="#4BA3D9"/>
+                    </svg>
+                </div>
+                <div class="srv-profile-info">
+                    <span class="srv-profile-name">Арман К.</span>
+                    <span class="srv-profile-sub">Настройки</span>
+                </div>
+                <svg class="srv-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                    <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+
+            <!-- Сетка сервисов (4 колонки) -->
+            <section class="srv-main-grid">
+                <a href="#" class="srv-grid-item" data-go-home="1">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/01_magazin.png?v=60" alt="Магазин" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Магазин</span>
+                </a>
+                <a href="bank.html" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/02_moi_bank.svg" alt="Мой Банк" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Мой Банк</span>
+                </a>
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/03_platezhi.svg" alt="Платежи" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Платежи</span>
+                </a>
+                <a href="transfers.html" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/04_perevody.svg" alt="Переводы" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Переводы</span>
+                </a>
+
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="services/05_gift.png" alt="Акции" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Акции</span>
+                </a>
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/06_travel.svg?v=60" alt="Travel" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Travel</span>
+                </a>
+                <a href="gosuslugi.html" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/07_gosuslugi.svg" alt="Госуслуги" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Госуслуги</span>
+                </a>
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="services/06_receipt.png" alt="Объявления" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Объявления</span>
+                </a>
+
+                <a href="msg_guide.html" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <svg class="srv-grid-icon srv-guide-svg" viewBox="0 0 36 36" width="33" height="33" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <circle cx="18" cy="18" r="14.6" stroke="#E65243" stroke-width="2.6"/>
+                            <circle cx="18" cy="14" r="4.2" stroke="#E65243" stroke-width="2.6"/>
+                            <path d="M9.8 28.4C11.3 24.4 14.3 22.3 18 22.3C21.7 22.3 24.7 24.4 26.2 28.4" stroke="#E65243" stroke-width="2.6" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <span class="srv-grid-label">Гид</span>
+                </a>
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="services/07_location_pin.png" alt="Kaspi Maps" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Kaspi Maps</span>
+                </a>
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="services/08_gift_card.png" alt="Сертификаты" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Сертификаты</span>
+                </a>
+                <a href="work.html" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="SVG/08_rabota.svg" alt="Работа" class="srv-grid-icon" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Работа</span>
+                </a>
+
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap srv-icon-wrap-alaqan">
+                        <img src="services/09_new_hand.png" alt="Kaspi Alaqan" class="srv-grid-icon srv-icon-alaqan" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Kaspi Alaqan</span>
+                </a>
+                <a href="#" class="srv-grid-item">
+                    <div class="srv-grid-icon-wrap">
+                        <img src="services/casper.png?v=60" alt="Kasper" class="srv-grid-icon srv-icon-kasper" draggable="false">
+                    </div>
+                    <span class="srv-grid-label">Kasper</span>
+                </a>
+            </section>
+
+            <!-- Партнерские сервисы -->
+            <section class="srv-partners-sec">
+                <h2 class="srv-sec-title">Партнерские сервисы</h2>
+                <div class="srv-partners-list">
+                    <a href="#" class="srv-partner-row">
+                        <svg class="srv-partner-icon" viewBox="0 0 44 44" width="44" height="44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <rect width="44" height="44" rx="11" fill="#E41E63"/>
+                            <path d="M8.5 16.5H15.8C16.9 16.5 17.7 17.1 18.1 18C19.1 16.9 20.5 16.3 22.1 16.3C23.9 16.3 25.3 17 26.1 18.2C27.2 16.9 28.7 16.3 30.5 16.3C33.6 16.3 35.5 18.3 35.5 21.7V29.5H31.1V22.3C31.1 20.7 30.3 19.8 28.9 19.8C27.5 19.8 26.6 20.8 26.6 22.4V29.5H22.2V22.3C22.2 20.7 21.4 19.8 20 19.8C18.6 19.8 17.7 20.8 17.7 22.4V29.5H13.3V20.1H10.6L8.5 16.5Z" fill="#FFFFFF"/>
+                        </svg>
+                        <div class="srv-partner-body">
+                            <span class="srv-partner-title">Magnum</span>
+                            <span class="srv-partner-sub">Продукты с бесплатной доставкой</span>
+                        </div>
+                        <svg class="srv-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+
+                    <a href="#" class="srv-partner-row">
+                        <img src="services/02_yellow_location_logo.png" alt="Glovo" class="srv-partner-icon" draggable="false">
+                        <div class="srv-partner-body">
+                            <span class="srv-partner-title">Glovo</span>
+                            <span class="srv-partner-sub">Сервис доставки еды</span>
+                        </div>
+                        <svg class="srv-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+
+                    <a href="#" class="srv-partner-row">
+                        <img src="services/01_alipay_logo.png" alt="Alipay+" class="srv-partner-icon" draggable="false">
+                        <div class="srv-partner-body">
+                            <span class="srv-partner-title">Alipay+</span>
+                            <span class="srv-partner-sub">Оплата за границей через QR</span>
+                        </div>
+                        <svg class="srv-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Горизонтальная карусель карточек Объявлений -->
+            <section class="srv-ads-sec">
+                <div class="srv-ads-scroll" id="srvAdsScroll">
+                    <a href="#" class="srv-ad-card" draggable="false">
+                        <img src="services/01_plumber_service.png" alt="Услуги сантехника" class="srv-ad-img" draggable="false">
+                        <span class="srv-ad-sub">Установка, замена, ремонт</span>
+                    </a>
+                    <a href="#" class="srv-ad-card" draggable="false">
+                        <img src="services/02_electrician_service.png" alt="Услуги электрика" class="srv-ad-img" draggable="false">
+                        <span class="srv-ad-sub">Электромонтажные работы</span>
+                    </a>
+                    <a href="#" class="srv-ad-card" draggable="false">
+                        <img src="services/03_furniture_making.png" alt="Изготовление мебели" class="srv-ad-img" draggable="false">
+                        <span class="srv-ad-sub">Предложения мастеров</span>
+                    </a>
+                    <a href="#" class="srv-ad-card" draggable="false">
+                        <img src="services/04_windows_doors_balconies.png" alt="Окна, двери, балконы" class="srv-ad-img" draggable="false">
+                        <span class="srv-ad-sub">Монтаж и утепление</span>
+                    </a>
+                    <a href="#" class="srv-ad-card" draggable="false">
+                        <img src="services/05_construction_services.png" alt="Строительные услуги" class="srv-ad-img" draggable="false">
+                        <span class="srv-ad-sub">Все виды наружных работ</span>
+                    </a>
+                    <a href="#" class="srv-ad-card" draggable="false">
+                        <img src="services/06_finishing_renovation.png" alt="Отделка, ремонт" class="srv-ad-img" draggable="false">
+                        <span class="srv-ad-sub">Услуги специалистов</span>
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item">
+                <img src="SVG/home.svg" alt="" class="nav-icon nav-icon-muted">
+                <span>Главная</span>
+            </a>
+            <a href="#" class="nav-item" id="navQR">
+                <img src="SVG/qr.svg" alt="" class="nav-icon">
+                <span>Kaspi QR</span>
+            </a>
+            <a href="messages.html" class="nav-item">
+                <img src="SVG/chat.svg" alt="" class="nav-icon">
+                <span>Сообщения</span>
+            </a>
+            <a href="services.html" class="nav-item active">
+                <img src="SVG/menu.svg" alt="" class="nav-icon nav-icon-active-red">
+                <span>Сервисы</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Kaspi QR Overlay -->
+    <div class="qr-overlay" id="qrOverlay">
+        <div class="qr-camera">
+            <video id="qrVideo" class="qr-video" autoplay playsinline muted></video>
+            <div class="qr-header">
+                <span class="qr-title-text">Kaspi QR</span>
+                <button class="qr-close-btn" id="qrClose" aria-label="Закрыть">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path d="M1 1L11 11M11 1L1 11" stroke="#000000" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="qr-scan-text">Сканируйте QR-код</p>
+            <div class="qr-frame">
+                <svg class="qr-corner tl" viewBox="0 0 48 48" fill="none">
+                    <path d="M44 3H14C7.92487 3 3 7.92487 3 14V44" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner tr" viewBox="0 0 48 48" fill="none">
+                    <path d="M4 3H34C40.0751 3 45 7.92487 45 14V44" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner bl" viewBox="0 0 48 48" fill="none">
+                    <path d="M44 45H14C7.92487 45 3 40.0751 3 34V4" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="qr-corner br" viewBox="0 0 48 48" fill="none">
+                    <path d="M4 45H34C40.0751 45 45 40.0751 45 34V4" stroke="#FF5D34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <button class="qr-torch-btn" id="qrTorch" type="button" aria-label="Фонарик">
+                <img src="SVG/flashlight.svg" alt="" class="qr-torch-icon">
+            </button>
+        </div>
+
+        <div class="qr-sheet" id="qrSheet">
+            <div class="qr-sheet-handle-wrap">
+                <div class="qr-sheet-handle"></div>
+            </div>
+            <h2 class="qr-sheet-title">Оформить онлайн</h2>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/13_rassrochka_0_0_12.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Рассрочка 0-0-12</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#" class="qr-sheet-item">
+                <img src="SVG/14_kredit_na_pokupki.svg" alt="" class="qr-item-icon">
+                <div class="qr-item-info">
+                    <span class="qr-item-label">Кредит на Покупки</span>
+                    <span class="qr-item-sub">Купить в кредит или Рассрочка 0%</span>
+                </div>
+                <svg class="qr-item-chevron-svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+        </div>
+    </div>
+
+    <script src="script.js?v=87"></script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#1C1C1E" id="themeColorMeta">
+    <title>Настройки — Kaspi.kz</title>
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>if(window.self!==window.top)document.documentElement.classList.add('is-embedded');</script>
+    <link rel="stylesheet" href="styles.css?v=87">
+</head>
+<body>
+    <div class="app settings-app">
+        <main class="content set-scroll">
+            <div class="set-hero">
+                <header class="set-navbar">
+                    <a href="services.html" class="gos-back-btn set-back-btn" aria-label="Назад">
+                        <svg width="11" height="20" viewBox="0 0 11 20" fill="none">
+                            <path d="M9.5 1.5L1.5 10L9.5 18.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <h1 class="set-title">Настройки</h1>
+                </header>
+
+                <div class="set-avatar-block">
+                    <button type="button" class="set-avatar-btn" id="setPhotoTrigger" aria-label="Изменить фото">
+                        <div class="set-avatar-circle" id="setAvatarPreview">
+                            <svg viewBox="0 0 76 76" width="76" height="76" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="setSky" x1="0" y1="0" x2="0" y2="76" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#A8DCFA"/>
+                                        <stop offset="60%" stop-color="#E4F4FD"/>
+                                        <stop offset="100%" stop-color="#CBEBFA"/>
+                                    </linearGradient>
+                                </defs>
+                                <circle cx="38" cy="38" r="38" fill="url(#setSky)"/>
+                                <circle cx="53" cy="20" r="7" fill="#FFF6B3"/>
+                                <path d="M0 51L21 30L39 46L54 33L76 53V76H0V51Z" fill="#68B65B"/>
+                                <path d="M21 30L30 38L24.5 40.5L21 36.5L15.5 39.5L21 30Z" fill="#F5FAFF" opacity="0.85"/>
+                                <path d="M0 58C15 53 30 54.5 45 59.5C58 63.5 68 61 76 58V76H0V58Z" fill="#4BA3D9"/>
+                            </svg>
+                        </div>
+                        <span class="set-cam-badge" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <path d="M4 8.5C4 7.4 4.9 6.5 6 6.5H8.2L9.6 4.7C10 4.2 10.6 4 11.2 4H12.8C13.4 4 14 4.2 14.4 4.7L15.8 6.5H18C19.1 6.5 20 7.4 20 8.5V17.5C20 18.6 19.1 19.5 18 19.5H6C4.9 19.5 4 18.6 4 17.5V8.5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+                                <circle cx="12" cy="12.8" r="3.2" stroke="#FFFFFF" stroke-width="1.8"/>
+                            </svg>
+                        </span>
+                    </button>
+                    <button type="button" class="set-change-photo-btn" id="setChangePhotoBtn">Изменить фото</button>
+                    <input type="file" id="setPhotoInput" accept="image/*" hidden>
+                </div>
+            </div>
+
+            <div class="set-sheet">
+                <!-- Группа 1: Уведомления -->
+                <div class="set-card set-card-first">
+                    <div class="set-row set-row-toggle">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Push-уведомления</span>
+                        </div>
+                        <button type="button" class="kaspi-switch active" role="switch" aria-checked="true" aria-label="Push-уведомления">
+                            <span class="kaspi-switch-knob">
+                                <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true">
+                                    <path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#E84C3D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+                    <div class="set-divider"></div>
+                    <div class="set-row set-row-toggle">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Другой звук пополнений и подарков</span>
+                            <span class="set-row-sub">Пополнения Kaspi Gold, Сертификаты и Бонусы</span>
+                        </div>
+                        <button type="button" class="kaspi-switch active" role="switch" aria-checked="true" aria-label="Другой звук пополнений и подарков">
+                            <span class="kaspi-switch-knob">
+                                <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true">
+                                    <path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#E84C3D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Группа 2: Язык и Тема -->
+                <div class="set-card">
+                    <a href="#" class="set-row">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Язык приложения</span>
+                            <span class="set-row-sub">Русский</span>
+                        </div>
+                        <svg class="set-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <div class="set-divider"></div>
+                    <a href="#" class="set-row">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Тема приложения</span>
+                            <span class="set-row-sub">Светлая</span>
+                        </div>
+                        <svg class="set-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <!-- Группа 3: Безопасность -->
+                <div class="set-card">
+                    <a href="#" class="set-row">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Изменить код доступа</span>
+                        </div>
+                        <svg class="set-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <div class="set-divider"></div>
+                    <div class="set-row set-row-toggle">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Вход с Face ID</span>
+                        </div>
+                        <button type="button" class="kaspi-switch active" role="switch" aria-checked="true" aria-label="Вход с Face ID">
+                            <span class="kaspi-switch-knob">
+                                <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true">
+                                    <path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#E84C3D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+                    <div class="set-divider"></div>
+                    <a href="#" class="set-row">
+                        <div class="set-row-text">
+                            <span class="set-row-title">Изменить номер телефона</span>
+                        </div>
+                        <svg class="set-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                            <path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <!-- Кнопка Выйти -->
+                <div class="set-card">
+                    <button type="button" class="set-logout-btn">Выйти</button>
+                </div>
+
+                <!-- Удаление учетной записи -->
+                <p class="set-delete-note">
+                    Вы можете удалить учетную запись <a href="#" class="set-delete-link">здесь</a>
+                </p>
+            </div>
+        </main>
+
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item">
+                <img src="SVG/home.svg" alt="" class="nav-icon nav-icon-muted">
+                <span>Главная</span>
+            </a>
+            <a href="#" class="nav-item" id="navQR">
+                <img src="SVG/qr.svg" alt="" class="nav-icon">
+                <span>Kaspi QR</span>
+            </a>
+            <a href="messages.html" class="nav-item">
+                <img src="SVG/chat.svg" alt="" class="nav-icon">
+                <span>Сообщения</span>
+            </a>
+            <a href="services.html" class="nav-item active">
+                <img src="SVG/menu.svg" alt="" class="nav-icon nav-icon-active-red">
+                <span>Сервисы</span>
+            </a>
+        </nav>
+    </div>
+
+    <script src="script.js?v=87"></script>
+</body>
+</html>

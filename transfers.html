@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+    <title>Переводы — Kaspi.kz</title>
+    <link rel="icon" type="image/png" href="kaspi-icon-logo.png">
+    <link rel="apple-touch-icon" href="kaspi-icon-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>if(window.self!==window.top)document.documentElement.classList.add('is-embedded');</script>
+    <link rel="stylesheet" href="styles.css?v=87">
+</head>
+<body>
+    <div class="app transfer-app">
+        <!-- Главный экран Переводов -->
+        <div class="tr-main-view" id="trMainView">
+            <header class="tr-top">
+                <div class="gos-navbar">
+                    <a href="index.html" class="gos-back-btn" aria-label="Назад">
+                        <svg width="11" height="20" viewBox="0 0 11 20" fill="none">
+                            <path d="M9.5 1.5L1.5 10L9.5 18.5" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </a>
+                    <h1 class="gos-title">Переводы</h1>
+                </div>
+                <div class="gos-segmented tr-segmented" id="trSegmented">
+                    <span class="gos-seg-slider" aria-hidden="true"></span>
+                    <button type="button" class="gos-seg-btn active" data-tr-tab="my">Мои Переводы</button>
+                    <button type="button" class="gos-seg-btn" data-tr-tab="history">История</button>
+                </div>
+            </header>
+
+            <div class="tr-tabs-viewport">
+                <div class="gos-tabs-track tr-tabs-track" id="trTabsTrack">
+                <!-- Вкладка: Мои Переводы -->
+                <div class="tr-tab-pane tr-pane-my" id="trPaneMy">
+                    <div class="tr-types-card">
+                        <button type="button" class="tr-type-row" data-tr-action="own">
+                            <span class="tr-type-icon-bg">
+                                <img src="transfer/05_red_icon_5.png" alt="" class="tr-type-icon" draggable="false">
+                            </span>
+                            <div class="tr-type-text">
+                                <span class="tr-type-title">Между своими счетами</span>
+                            </div>
+                            <svg class="tr-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+
+                        <button type="button" class="tr-type-row" data-tr-action="kaspi">
+                            <span class="tr-type-icon-bg">
+                                <img src="transfer/01_red_icon_1.png" alt="" class="tr-type-icon" draggable="false">
+                            </span>
+                            <div class="tr-type-text">
+                                <span class="tr-type-title">Клиенту Kaspi</span>
+                                <span class="tr-type-sub">На карту Kaspi Gold</span>
+                            </div>
+                            <svg class="tr-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+
+                        <button type="button" class="tr-type-row" data-tr-action="other">
+                            <span class="tr-type-icon-bg">
+                                <img src="transfer/02_red_icon_2.png" alt="" class="tr-type-icon" draggable="false">
+                            </span>
+                            <div class="tr-type-text">
+                                <span class="tr-type-title">Клиенту другого банка</span>
+                                <span class="tr-type-sub">По номеру телефона или карты</span>
+                            </div>
+                            <svg class="tr-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+
+                        <button type="button" class="tr-type-row" data-tr-action="topup">
+                            <span class="tr-type-icon-bg">
+                                <img src="transfer/03_red_icon_3.png" alt="" class="tr-type-icon" draggable="false">
+                            </span>
+                            <div class="tr-type-text">
+                                <span class="tr-type-title">Пополнить Kaspi Gold</span>
+                                <span class="tr-type-sub">С карты другого банка</span>
+                            </div>
+                            <svg class="tr-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+
+                        <button type="button" class="tr-type-row" data-tr-action="intl">
+                            <span class="tr-type-icon-bg">
+                                <img src="transfer/04_red_icon_4.png" alt="" class="tr-type-icon" draggable="false">
+                            </span>
+                            <div class="tr-type-text">
+                                <span class="tr-type-title">Международные переводы</span>
+                                <span class="tr-type-sub">По номеру карты или телефона</span>
+                            </div>
+                            <svg class="tr-chevron" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="tr-frequent-sec">
+                        <h2 class="tr-sec-title">Частые</h2>
+                        <div class="tr-frequent-list" id="trFrequentList"></div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: История -->
+                <div class="tr-tab-pane" id="trPaneHistory">
+                    <div class="tr-history-filter-card">
+                        <div class="tr-search-box">
+                            <img src="SVG/search.svg" alt="" class="tr-search-icon">
+                            <input type="text" id="trHistorySearch" placeholder="Поиск по переводам" aria-label="Поиск по переводам">
+                        </div>
+                        <div class="tr-date-row">
+                            <span class="tr-type-icon-bg tr-cal-bg">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <rect x="3" y="5" width="18" height="16" rx="3" stroke="#E84C3D" stroke-width="2"/>
+                                    <path d="M3 10H21M8 3V6M16 3V6" stroke="#E84C3D" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                            <span class="tr-date-label">26 ноября - 4 декабря</span>
+                        </div>
+                    </div>
+                    <div class="tr-history-groups" id="trHistoryGroups"></div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Подэкран: Форма перевода -->
+        <div class="tr-subscreen" id="trFormScreen">
+            <header class="tr-sub-header">
+                <button type="button" class="tr-sub-back" id="trFormBackBtn" aria-label="Назад">
+                    <svg width="11" height="20" viewBox="0 0 11 20" fill="none">
+                        <path d="M9.5 1.5L1.5 10L9.5 18.5" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <h2 class="tr-sub-title" id="trFormTitle">Клиенту Kaspi</h2>
+            </header>
+
+            <main class="content tr-form-body">
+                <!-- Блок отправителя (для Клиенту Kaspi / Другого банка) -->
+                <div class="tr-source-card" id="trSourceCardWrap">
+                    <div class="tr-card-row">
+                        <img src="bank/KGold.png" alt="Kaspi Gold" class="tr-kgold-img">
+                        <span class="tr-card-name">Kaspi Gold</span>
+                        <span class="tr-card-balance" id="trSourceBalance">13 371,10 ₸</span>
+                    </div>
+                </div>
+
+                <!-- Блок карты отправителя (для Пополнить Kaspi Gold) -->
+                <div class="tr-topup-inputs" id="trTopupInputs" style="display: none;">
+                    <div class="tr-field-wrap" id="trTopupCardWrap">
+                        <div class="tr-field-box" id="trTopupCardBox">
+                            <div class="tr-field-stack">
+                                <span class="tr-float-lbl">Номер карты отправителя</span>
+                                <input type="text" id="trTopupCardInput" inputmode="numeric" maxlength="19" autocomplete="off">
+                                <span class="tr-field-line"></span>
+                            </div>
+                            <img src="transfer/06_scan_card.png" alt="" class="tr-field-right-icon">
+                        </div>
+                        <div class="tr-recip-banner other-bank" id="trTopupCardBanner">
+                            <div class="tr-recip-banner-inner tr-topup-bank-inner">
+                                <span class="tr-recip-banner-bank-logo" id="trTopupBankLogo"></span>
+                                <div class="tr-recip-banner-text">
+                                    <span class="tr-recip-banner-name" id="trTopupBankName"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tr-card-error" id="trTopupCardError"></div>
+                    </div>
+                    <div class="tr-field-wrap" id="trTopupExpWrap">
+                        <div class="tr-field-box" id="trTopupExpBox">
+                            <div class="tr-field-stack">
+                                <span class="tr-float-lbl">Срок действия</span>
+                                <input type="text" id="trTopupExpInput" inputmode="numeric" maxlength="7" autocomplete="off">
+                                <span class="tr-field-line"></span>
+                            </div>
+                        </div>
+                        <div class="tr-card-error" id="trTopupExpError"></div>
+                    </div>
+                </div>
+
+                <div class="tr-arrow-sep">
+                    <span class="tr-arrow-circle">
+                        <svg width="12" height="7" viewBox="0 0 12 7" fill="none">
+                            <path d="M1.5 1.5L6 5.5L10.5 1.5" stroke="#48484A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                </div>
+
+                <!-- Карточка-получатель (для Пополнить Kaspi Gold) -->
+                <div class="tr-source-card" id="trTopupTargetCard" style="display: none;">
+                    <div class="tr-card-row">
+                        <img src="bank/KGold.png" alt="Kaspi Gold" class="tr-kgold-img">
+                        <span class="tr-card-name">Kaspi Gold</span>
+                        <span class="tr-card-balance" id="trTopupBalance">13 371,10 ₸</span>
+                    </div>
+                </div>
+
+                <div class="tr-form-card">
+                    <!-- Переключатель Телефон / Карта / Kaspi QR -->
+                    <div class="tr-mode-seg" id="trModeSeg">
+                        <button type="button" class="tr-mode-btn active" data-mode="phone">Телефон</button>
+                        <button type="button" class="tr-mode-btn" data-mode="card">Карта</button>
+                        <button type="button" class="tr-mode-btn" data-mode="qr" id="trModeQrBtn">
+                            <img src="SVG/qr.svg" alt="" class="tr-mode-qr-icon">
+                            <span>Kaspi QR</span>
+                        </button>
+                    </div>
+
+                    <!-- Поле получателя (Телефон) -->
+                    <div class="tr-field-wrap" id="trPhoneFieldWrap">
+                        <div class="tr-field-box" id="trPhoneBox">
+                            <div class="tr-field-stack">
+                                <span class="tr-float-lbl" id="trPhoneFloatLbl">Телефон получателя</span>
+                                <input type="tel" id="trPhoneInput" placeholder="">
+                                <span class="tr-field-line"></span>
+                            </div>
+                            <img src="transfer/contacts.png?v=66" alt="Контакты" class="tr-field-right-icon">
+                        </div>
+                        <div class="tr-recip-banner" id="trPhoneBanner">
+                            <div class="tr-recip-banner-inner">
+                                <span class="tr-recip-banner-bank-logo" id="trPhoneBannerBankLogo" style="display: none;"></span>
+                                <div class="tr-recip-banner-text">
+                                    <span class="tr-recip-banner-name" id="trPhoneBannerName">Ерлан М.</span>
+                                    <span class="tr-recip-banner-sub" id="trPhoneBannerSub">Деньги поступят на карту Kaspi Gold</span>
+                                </div>
+                                <button type="button" class="tr-recip-bank-arrow" id="trPhoneChangeBankBtn" aria-label="Выбрать другой банк" style="display: none;">
+                                    <svg width="14" height="8" viewBox="0 0 14 8" fill="none">
+                                        <path d="M1.5 1.5L7 6.5L12.5 1.5" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="tr-card-error" id="trPhoneError"></div>
+                    </div>
+
+                    <!-- Поле получателя (Карта) -->
+                    <div class="tr-field-wrap" id="trCardFieldWrap" style="display: none;">
+                        <div class="tr-field-box" id="trCardBox">
+                            <img src="bank/KGold.png" alt="" class="tr-kgold-img-sm tr-card-hidden-icon" id="trCardGoldIcon">
+                            <div class="tr-field-stack">
+                                <span class="tr-float-lbl" id="trCardFloatLbl">Kaspi Gold получателя</span>
+                                <input type="text" id="trCardInput" placeholder="" inputmode="numeric" maxlength="19">
+                                <span class="tr-field-line"></span>
+                            </div>
+                            <img src="transfer/06_scan_card.png" alt="" class="tr-field-right-icon">
+                        </div>
+                        <div class="tr-recip-banner" id="trCardBanner">
+                            <div class="tr-recip-banner-inner">
+                                <div class="tr-recip-banner-text">
+                                    <span class="tr-recip-banner-name" id="trCardBannerName">Ерлан М.</span>
+                                    <span class="tr-recip-banner-sub">Деньги поступят на карту Kaspi Gold</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tr-bank-banner" id="trBankBanner">
+                            <div class="tr-bank-banner-inner">
+                                <span class="tr-bank-icon-wrap" id="trBankIconWrap"></span>
+                                <span class="tr-bank-name" id="trBankName">Halyk Bank</span>
+                            </div>
+                        </div>
+                        <div class="tr-card-error" id="trCardError"></div>
+                    </div>
+
+                    <!-- Сумма -->
+                    <div class="tr-field-wrap" id="trAmountFieldWrap">
+                        <div class="tr-field-box tr-amount-box" id="trAmountBox">
+                            <div class="tr-field-stack">
+                                <input type="text" id="trAmountInput" value="0 ₸" inputmode="numeric" aria-label="Сумма перевода">
+                                <span class="tr-field-line"></span>
+                            </div>
+                        </div>
+                        <div class="tr-card-error" id="trAmountError"></div>
+                    </div>
+
+                    <!-- Комиссия (для другого банка) -->
+                    <div class="tr-fee-row" id="trFeeRow" style="display: none;">
+                        <span>Комиссия 200 ₸</span>
+                        <a href="#" class="tr-fee-more" id="trFeeMoreLink">Подробнее</a>
+                    </div>
+
+                    <!-- Сообщение получателю (для Клиенту Kaspi) -->
+                    <div id="trMsgSection">
+                        <div class="tr-msg-box">
+                            <textarea id="trMsgInput" rows="1" maxlength="50" placeholder="Сообщение получателю"></textarea>
+                        </div>
+                        <div class="tr-msg-counter"><span id="trMsgCount">0</span>/50</div>
+                        <div class="tr-chips-row" id="trMsgChips">
+                            <button type="button" class="tr-chip-btn">Рақмет!</button>
+                            <button type="button" class="tr-chip-btn">За обед</button>
+                            <button type="button" class="tr-chip-btn">Возвращаю :)</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="tr-form-footer">
+                <button type="button" class="tr-primary-btn" id="trSubmitBtn">Перевести 0 ₸</button>
+                <p class="tr-topup-note" id="trTopupNote" style="display: none;">
+                    Комиссия Kaspi.kz - 0 ₸<br>Банк-отправитель может брать комиссию
+                </p>
+            </footer>
+        </div>
+
+        <!-- Подэкран: Подтверждение -->
+        <div class="tr-subscreen" id="trConfirmScreen">
+            <header class="tr-sub-header">
+                <button type="button" class="tr-sub-back" id="trConfirmBackBtn" aria-label="Назад">
+                    <svg width="11" height="20" viewBox="0 0 11 20" fill="none">
+                        <path d="M9.5 1.5L1.5 10L9.5 18.5" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <h2 class="tr-sub-title" id="trConfirmTitle">Клиенту Kaspi</h2>
+            </header>
+
+            <main class="content tr-confirm-body">
+                <div class="tr-confirm-cards">
+                    <div class="tr-card-row tr-confirm-box" id="trConfirmFromBox">
+                        <span class="tr-confirm-recip-icon-wrap" id="trConfirmFromIconWrap">
+                            <img src="bank/KGold.png" alt="Kaspi Gold" class="tr-kgold-img">
+                        </span>
+                        <div class="tr-confirm-recip" id="trConfirmFromInfo" style="flex: 1;">
+                            <span class="tr-card-name" id="trConfirmFromName">Kaspi Gold</span>
+                            <span class="tr-confirm-recip-sub" id="trConfirmFromSub" style="display: none;"></span>
+                        </div>
+                        <span class="tr-card-balance" id="trConfirmBalance">13 371,10 ₸</span>
+                    </div>
+                    <div class="tr-arrow-sep tr-arrow-sep-tight">
+                        <span class="tr-arrow-circle">
+                            <svg width="12" height="7" viewBox="0 0 12 7" fill="none">
+                                <path d="M1.5 1.5L6 5.5L10.5 1.5" stroke="#48484A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="tr-card-row tr-confirm-box" id="trConfirmRecipBox">
+                        <span class="tr-confirm-recip-icon-wrap" id="trConfirmRecipIconWrap">
+                            <img src="bank/KGold.png" alt="Получатель" class="tr-kgold-img" id="trConfirmRecipImg">
+                        </span>
+                        <div class="tr-confirm-recip" style="flex: 1;">
+                            <span class="tr-confirm-recip-name" id="trConfirmRecipName">Получатель</span>
+                            <span class="tr-confirm-recip-sub" id="trConfirmRecipSub">+7 (777) 000-00-00</span>
+                        </div>
+                        <span class="tr-card-balance" id="trConfirmRecipBalance" style="display: none;">13 371,10 ₸</span>
+                    </div>
+                    <div class="tr-confirm-warn" id="trConfirmWarn" style="display: none;">
+                        <span class="tr-confirm-warn-i">i</span>
+                        <span id="trConfirmWarnText">Убедитесь, что номер карты верный</span>
+                    </div>
+                </div>
+
+                <div class="tr-confirm-summary">
+                    <div class="tr-sum-row">
+                        <span>Сумма перевода</span>
+                        <span id="trConfirmAmount">0 ₸</span>
+                    </div>
+                    <div class="tr-sum-row">
+                        <span>Комиссия</span>
+                        <span id="trConfirmFee">0 ₸</span>
+                    </div>
+                    <div class="tr-sum-row">
+                        <span>Сумма списания</span>
+                        <span id="trConfirmTotal">0 ₸</span>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="tr-form-footer">
+                <button type="button" class="tr-primary-btn" id="trConfirmPayBtn">Подтвердить и перевести 0 ₸</button>
+            </footer>
+        </div>
+
+        <!-- Подэкран: Успешный перевод -->
+        <div class="tr-subscreen" id="trSuccessScreen">
+            <header class="tr-sub-header tr-success-header">
+                <h2 class="tr-sub-title">Переводы</h2>
+            </header>
+
+            <main class="content tr-success-body">
+                <div class="tr-success-hero">
+                    <img src="transfer/04_check.png" alt="Успешно" class="tr-success-check" id="trSuccessIcon" draggable="false">
+                    <div class="tr-success-title" id="trSuccessTitle">Ваш перевод совершен</div>
+                    <div class="tr-success-amount" id="trSuccessAmount">0 ₸</div>
+                </div>
+
+                <div class="tr-success-actions">
+                    <button type="button" class="tr-success-row" id="trShowReceiptBtn">
+                        <img src="transfer/01_document.png" alt="" class="tr-success-row-icon" draggable="false">
+                        <div class="tr-success-row-text">
+                            <span class="tr-success-row-title">Показать квитанцию</span>
+                            <span class="tr-success-row-sub">Квитанция сохранена в Истории</span>
+                        </div>
+                        <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1 1L7 7L1 13" stroke="#B5B5BA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <div class="tr-divider" id="trSuccessReceiptDivider"></div>
+                    <div class="tr-success-row">
+                        <img src="transfer/07_favourites.png" alt="" class="tr-success-row-icon" draggable="false">
+                        <div class="tr-success-row-text">
+                            <span class="tr-success-row-title" id="trSuccessRecipName">Получатель</span>
+                            <span class="tr-success-row-sub">Сохранить в Частые</span>
+                        </div>
+                        <button type="button" class="kaspi-switch tr-fav-switch" id="trFavSwitch" role="switch" aria-checked="false" aria-label="Сохранить в Частые">
+                            <span class="kaspi-switch-knob">
+                                <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true">
+                                    <path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#E84C3D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tr-reco-sec" id="trRecoSec">
+                    <h3 class="tr-reco-title">Вас могут заинтересовать</h3>
+                    <div class="tr-reco-grid" id="trRecoGrid"></div>
+                </div>
+            </main>
+
+            <footer class="tr-form-footer">
+                <button type="button" class="tr-primary-btn" id="trBackToTransfersBtn">Вернуться в Переводы</button>
+            </footer>
+        </div>
+
+        <!-- Подэкран: Квитанция -->
+        <div class="tr-subscreen tr-receipt-screen" id="trReceiptScreen">
+            <header class="tr-receipt-top">
+                <button type="button" class="tr-receipt-close" id="trReceiptCloseBtn" aria-label="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M2 2L14 14M14 2L2 14" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </header>
+
+            <main class="content tr-receipt-body">
+                <div class="tr-receipt-paper" id="trReceiptPaper">
+                    <img src="transfer/receipt_template.png" alt="Квитанция" class="tr-receipt-bg" id="trReceiptBgImg" draggable="false">
+                    <div class="tr-receipt-overlay">
+                        <div class="tr-rec-ov-amt" id="trRecAmount">100 ₸</div>
+
+                        <div class="tr-rec-ov-recip">
+                            <div class="tr-receipt-avatar" id="trRecAvatar">
+                                <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+                                    <circle cx="18" cy="18" r="18" fill="#E5E5EA"/>
+                                    <circle cx="18" cy="14" r="5" fill="#8E8E93"/>
+                                    <path d="M9 29C10.5 24.5 14 22.5 18 22.5C22 22.5 25.5 24.5 27 29" fill="#8E8E93"/>
+                                </svg>
+                            </div>
+                            <div class="tr-receipt-recip-info">
+                                <div class="tr-receipt-recip-name" id="trRecName">Ерлан М.</div>
+                                <div class="tr-receipt-recip-phone" id="trRecPhone">+7 (777) 000-00-00</div>
+                            </div>
+                        </div>
+
+                        <div class="tr-rec-ov-val tr-rec-ov-type" id="trRecType">Перевод</div>
+                        <div class="tr-rec-ov-val tr-rec-ov-num" id="trRecNum">916425767147064833</div>
+                        <div class="tr-rec-ov-val tr-rec-ov-date" id="trRecDate">04.12.2026 01:28</div>
+                        <div class="tr-rec-ov-val tr-rec-ov-fee" id="trRecFee">0 ₸</div>
+                        <div class="tr-rec-ov-val tr-rec-ov-sender" id="trRecSender">Арман К.</div>
+                        <div class="tr-rec-ov-val tr-rec-ov-from">Kaspi Gold</div>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="tr-receipt-actions">
+                <button type="button" class="tr-rec-act-btn" id="trRecShareBtn">
+                    <img src="transfer/icon_1_share.png" alt="Поделиться" class="tr-rec-act-img" draggable="false">
+                    <span class="tr-rec-act-lbl">Поделиться</span>
+                </button>
+                <button type="button" class="tr-rec-act-btn" id="trRecRepeatBtn">
+                    <img src="transfer/icon_2_repeat.png" alt="Повторить перевод" class="tr-rec-act-img" draggable="false">
+                    <span class="tr-rec-act-lbl">Повторить<br>перевод</span>
+                </button>
+                <button type="button" class="tr-rec-act-btn" id="trRecCancelReqBtn">
+                    <img src="transfer/icon_3_block.png" alt="Запросить отмену" class="tr-rec-act-img" draggable="false">
+                    <span class="tr-rec-act-lbl">Запросить<br>отмену</span>
+                </button>
+                <button type="button" class="tr-rec-act-btn" id="trRecFavBtn">
+                    <img src="transfer/icon_4_favorite.png" alt="Сохранить в Частые" class="tr-rec-act-img" draggable="false">
+                    <span class="tr-rec-act-lbl">Сохранить<br>в Частые</span>
+                </button>
+            </footer>
+        </div>
+
+        <!-- Шторка выбора банка получателя (для перевода по телефону в другой банк) -->
+        <div class="tr-picker-backdrop" id="trBankPickerBackdrop"></div>
+        <div class="tr-picker-sheet" id="trBankPickerSheet" role="dialog" aria-modal="true">
+            <div class="tr-picker-handle-wrap" id="trBankPickerHandle">
+                <div class="tr-picker-handle"></div>
+            </div>
+            <div class="tr-picker-head">
+                <span class="tr-picker-title">Выберите банк получателя</span>
+                <button type="button" class="tr-picker-close" id="trBankPickerClose" aria-label="Закрыть">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                        <path d="M2 2L14 14M14 2L2 14" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="tr-picker-list" id="trBankPickerList"></div>
+            <div class="tr-picker-loader" id="trPickerLoader">
+                <div class="tr-picker-loader-card" id="trPickerLoaderCard">
+                    <span class="tr-picker-spinner"></span>
+                    <span class="tr-picker-loader-msg">Осталось еще<br>немного подождать</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS-модалка для карты другого банка -->
+        <div class="tr-alert-backdrop" id="trOtherBankAlert">
+            <div class="tr-alert-box" role="dialog" aria-modal="true">
+                <p class="tr-alert-text">Для перевода на карту другого банка перейдите в раздел "Клиенту другого банка"</p>
+                <button type="button" class="tr-alert-btn" id="trOtherGoBtn">Клиенту другого банка</button>
+                <button type="button" class="tr-alert-btn" id="trOtherCancelBtn">Отмена</button>
+            </div>
+        </div>
+
+        <!-- iOS-модалка для Между своими счетами -->
+        <div class="tr-alert-backdrop" id="trOwnAlert">
+            <div class="tr-alert-box" role="dialog" aria-modal="true">
+                <p class="tr-alert-text">Переводы между своими счетами доступны при наличии Депозита и Kaspi Gold или нескольких Депозитов</p>
+                <button type="button" class="tr-alert-btn" id="trOwnOpenDepBtn">Открыть Депозит</button>
+                <button type="button" class="tr-alert-btn" id="trOwnCancelBtn">Отмена</button>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item active">
+                <img src="SVG/home.svg" alt="" class="nav-icon">
+                <span>Главная</span>
+            </a>
+            <a href="#" class="nav-item" id="navQR">
+                <img src="SVG/qr.svg" alt="" class="nav-icon">
+                <span>Kaspi QR</span>
+            </a>
+            <a href="messages.html" class="nav-item">
+                <img src="SVG/chat.svg" alt="" class="nav-icon">
+                <span>Сообщения</span>
+            </a>
+            <a href="services.html" class="nav-item">
+                <img src="SVG/menu.svg" alt="" class="nav-icon">
+                <span>Сервисы</span>
+            </a>
+        </nav>
+    </div>
+
+    <script src="script.js?v=87"></script>
+</body>
+</html>

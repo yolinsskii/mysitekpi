@@ -11,18 +11,12 @@
         splash.style.display = 'none';
         skeleton.style.display = 'none';
         real.classList.add('visible', 'fade-in');
-        const bottomNav = document.getElementById('rootBottomNav');
-        if (bottomNav) bottomNav.classList.remove('nav-hidden');
         return;
     }
 
     // 1. Показываем лого 1 секунду
     setTimeout(() => {
         splash.classList.add('hide');
-        // Нижняя панель показываем сразу с началом интерфейса (скелетон), без опоздания
-        const bottomNav = document.getElementById('rootBottomNav');
-        if (bottomNav) bottomNav.classList.remove('nav-hidden');
-
         setTimeout(() => {
             splash.style.display = 'none';
         }, 260);
@@ -992,6 +986,67 @@ function enableSwipeTabs(segmented, tabsTrack) {
     }
 })();
 
+// === PERSISTENT STORAGE HELPER (IndexedDB + localStorage) ===
+window.kaspiStore = (function () {
+    const DB_NAME = 'kaspi_persist_db';
+    const STORE = 'kv';
+    let dbPromise = null;
+
+    function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+            if (!window.indexedDB) { resolve(null); return; }
+            try {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+        });
+        return dbPromise;
+    }
+
+    async function setItem(key, value) {
+        try {
+            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+        } catch (e) {}
+        const db = await openDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+            try {
+                const tx = db.transaction(STORE, 'readwrite');
+                tx.objectStore(STORE).put(value, key);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (e) { resolve(false); }
+        });
+    }
+
+    async function getItem(key) {
+        const db = await openDB();
+        if (db) {
+            const val = await new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(STORE, 'readonly');
+                    const req = tx.objectStore(STORE).get(key);
+                    req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+            if (val !== null && val !== undefined) return val;
+        }
+        try {
+            const ls = localStorage.getItem(key);
+            return ls !== null ? ls : null;
+        } catch (e) { return null; }
+    }
+
+    return { setItem, getItem };
+})();
+
 // === ID CARD PAGE (1.5s slide splash, live PDF editing, present QR, share PDF) ===
 (function() {
     const idSplash   = document.getElementById('idSplash');
@@ -1029,79 +1084,18 @@ function enableSwipeTabs(segmented, tabsTrack) {
         pdfName: ''
     };
 
-    // === IndexedDB: хранение PDF под именами udo / pas ===
-    const IDB_NAME = 'kaspi_id_db';
-    const IDB_STORE = 'docs';
-    const IDB_KEY = isPassport ? 'pas' : 'udo';
-
-    async function idbSaveDoc(key, data) {
-        if (!window.indexedDB) return;
-        try {
-            const db = await new Promise((res, rej) => {
-                const r = indexedDB.open(IDB_NAME, 1);
-                r.onerror = () => rej(r.error);
-                r.onsuccess = () => res(r.result);
-                r.onupgradeneeded = () => {
-                    if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
-                };
-            });
-            await new Promise((res, rej) => {
-                const tx = db.transaction(IDB_STORE, 'readwrite');
-                tx.objectStore(IDB_STORE).put(data, key);
-                tx.oncomplete = () => res();
-                tx.onerror = () => rej(tx.error);
-            });
-            db.close();
-        } catch (e) {}
-    }
-
-    async function idbLoadDoc(key) {
-        if (!window.indexedDB) return null;
-        try {
-            const db = await new Promise((res, rej) => {
-                const r = indexedDB.open(IDB_NAME, 1);
-                r.onerror = () => rej(r.error);
-                r.onsuccess = () => res(r.result);
-                r.onupgradeneeded = () => {
-                    if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE);
-                };
-            });
-            const data = await new Promise((res, rej) => {
-                const tx = db.transaction(IDB_STORE, 'readonly');
-                const req = tx.objectStore(IDB_STORE).get(key);
-                req.onsuccess = () => res(req.result);
-                req.onerror = () => rej(req.error);
-            });
-            db.close();
-            return data;
-        } catch (e) { return null; }
-    }
-
     let idData = { ...defaultData };
-    let pageItemsList = [];
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) idData = { ...defaultData, ...JSON.parse(saved) };
     } catch (e) {}
 
-    // Пробуем загрузить из IndexedDB (под именами udo / pas)
-    (async () => {
-        try {
-            const idbDoc = await idbLoadDoc(IDB_KEY);
-            if (idbDoc) {
-                idData = { ...defaultData, ...JSON.parse(idbDoc) };
-            }
-        } catch (e) {}
-    })();
-
     function saveData() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(idData));
-        } catch (e) {}
-        // Также дублируем в IndexedDB под именем udo / pas
-        try {
-            idbSaveDoc(IDB_KEY, JSON.stringify(idData));
-        } catch (e) {}
+        if (window.kaspiStore) {
+            window.kaspiStore.setItem(STORAGE_KEY, idData);
+        } else {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(idData)); } catch (e) {}
+        }
     }
 
     function showToast(msg) {
@@ -1251,6 +1245,18 @@ function enableSwipeTabs(segmented, tabsTrack) {
     }
 
     renderAll();
+    if (window.kaspiStore) {
+        window.kaspiStore.getItem(STORAGE_KEY).then((stored) => {
+            if (!stored) return;
+            try {
+                const parsed = typeof stored === 'string' ? JSON.parse(stored) : stored;
+                if (parsed && typeof parsed === 'object') {
+                    idData = { ...defaultData, ...parsed };
+                    renderAll();
+                }
+            } catch (e) {}
+        });
+    }
     if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(renderAll);
     }
@@ -1376,112 +1382,110 @@ function enableSwipeTabs(segmented, tabsTrack) {
         pdfInput.addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
+
             try {
+                if (typeof window.pdfjsLib === 'undefined') {
+                    throw new Error('pdf.js не загружен');
+                }
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
                 const buf = await file.arrayBuffer();
-                await processPdfBuffer(buf, file.name);
+                idData.pdfBase64 = arrayBufferToBase64(buf);
+                const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+                let fullText = '';
+                const renderedPages = [];
+                const pageItemsList = [];
+
+                function getTrimBounds(srcCanvas) {
+                    const w = srcCanvas.width;
+                    const h = srcCanvas.height;
+                    const sctx = srcCanvas.getContext('2d');
+                    const data = sctx.getImageData(0, 0, w, h).data;
+                    let minX = w, minY = h, maxX = -1, maxY = -1;
+                    for (let y = 0; y < h; y += 2) {
+                        for (let x = 0; x < w; x += 2) {
+                            const idx = (y * w + x) * 4;
+                            if (data[idx + 3] > 10 && (data[idx] < 246 || data[idx + 1] < 246 || data[idx + 2] < 246)) {
+                                if (x < minX) minX = x;
+                                if (x > maxX) maxX = x;
+                                if (y < minY) minY = y;
+                                if (y > maxY) maxY = y;
+                            }
+                        }
+                    }
+                    if (maxX <= minX || maxY <= minY) return { cx: 0, cy: 0, cw: w, ch: h };
+                    const pad = 8;
+                    const cx = Math.max(0, minX - pad);
+                    const cy = Math.max(0, minY - pad);
+                    const cw = Math.min(w - cx, maxX - minX + pad * 2);
+                    const ch = Math.min(h - cy, maxY - minY + pad * 2);
+                    return { cx, cy, cw, ch };
+                }
+
+                for (let p = 1; p <= pdf.numPages; p++) {
+                    const page = await pdf.getPage(p);
+                    const content = await page.getTextContent();
+                    fullText += content.items.map((it) => it.str).join(' ') + ' ';
+
+                    const viewport = page.getViewport({ scale: 2.5 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const { cx, cy, cw, ch } = getTrimBounds(canvas);
+                    const out = document.createElement('canvas');
+                    out.width = cw;
+                    out.height = ch;
+                    out.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+                    renderedPages.push(out.toDataURL('image/png'));
+
+                    // Сохраняем координаты текстовых элементов относительно обрезанной страницы
+                    const itemsOnPage = content.items.map((it) => {
+                        const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
+                        const fontH = Math.hypot(tx[2], tx[3]) || (it.height * viewport.scale);
+                        const itemX = tx[4] - cx;
+                        const itemY = tx[5] - fontH - cy;
+                        const itemW = it.width * viewport.scale;
+                        return {
+                            pageIdx: p - 1,
+                            str: (it.str || '').trim(),
+                            xPct: itemX / cw,
+                            yPct: itemY / ch,
+                            wPct: itemW / cw,
+                            hPct: fontH / ch
+                        };
+                    }).filter((it) => it.str.length > 0);
+                    pageItemsList.push(...itemsOnPage);
+                }
+
+                idData.pdfPages = renderedPages;
+                idData.pdfName = file.name;
+                parsePdfText(fullText);
+
+                const origMap = getFieldValuesMap();
+                const boxes = {};
+                Object.keys(origMap).forEach((key) => {
+                    const val = origMap[key];
+                    if (!val) return;
+                    const found = pageItemsList.find((it) =>
+                        it.str.toUpperCase() === val.toUpperCase() ||
+                        (val.length >= 4 && it.str.toUpperCase().includes(val.toUpperCase()))
+                    );
+                    if (found) boxes[key] = found;
+                });
+
+                idData.pdfOriginal = origMap;
+                idData.pdfBoxes = boxes;
+                saveData();
+                renderAll();
+                showToast('PDF загружен');
             } catch (err) {
                 showToast('Не удалось открыть PDF');
             }
         });
-    }
-
-    async function processPdfBuffer(buf, fileName) {
-        if (typeof window.pdfjsLib === 'undefined') {
-            throw new Error('pdf.js не загружен');
-        }
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
-        idData.pdfBase64 = arrayBufferToBase64(buf);
-        idData.pdfName = fileName;
-        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-        let fullText = '';
-        const renderedPages = [];
-
-        function getTrimBounds(srcCanvas) {
-            const w = srcCanvas.width;
-            const h = srcCanvas.height;
-            const sctx = srcCanvas.getContext('2d');
-            const data = sctx.getImageData(0, 0, w, h).data;
-            let minX = w, minY = h, maxX = -1, maxY = -1;
-            for (let y = 0; y < h; y += 2) {
-                for (let x = 0; x < w; x += 2) {
-                    const idx = (y * w + x) * 4;
-                    if (data[idx + 3] > 10 && (data[idx] < 246 || data[idx + 1] < 246 || data[idx + 2] < 246)) {
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-            }
-            if (maxX <= minX || maxY <= minY) return { cx: 0, cy: 0, cw: w, ch: h };
-            const pad = 8;
-            const cx = Math.max(0, minX - pad);
-            const cy = Math.max(0, minY - pad);
-            const cw = Math.min(w - cx, maxX - minX + pad * 2);
-            const ch = Math.min(h - cy, maxY - minY + pad * 2);
-            return { cx, cy, cw, ch };
-        }
-
-        for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const content = await page.getTextContent();
-            fullText += content.items.map((it) => it.str).join(' ') + ' ';
-
-            const viewport = page.getViewport({ scale: 2.5 });
-            const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            const ctx = canvas.getContext('2d');
-            await page.render({ canvasContext: ctx, viewport }).promise;
-
-            const { cx, cy, cw, ch } = getTrimBounds(canvas);
-            const out = document.createElement('canvas');
-            out.width = cw;
-            out.height = ch;
-            out.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
-            renderedPages.push(out.toDataURL('image/png'));
-
-            // Сохраняем координаты текстовых элементов относительно обрезанной страницы
-            const itemsOnPage = content.items.map((it) => {
-                const tx = window.pdfjsLib.Util.transform(viewport.transform, it.transform);
-                const fontH = Math.hypot(tx[2], tx[3]) || (it.height * viewport.scale);
-                const itemX = tx[4] - cx;
-                const itemY = tx[5] - fontH - cy;
-                const itemW = it.width * viewport.scale;
-                return {
-                    pageIdx: p - 1,
-                    str: (it.str || '').trim(),
-                    xPct: itemX / cw,
-                    yPct: itemY / ch,
-                    wPct: itemW / cw,
-                    hPct: fontH / ch
-                };
-            }).filter((it) => it.str.length > 0);
-            pageItemsList.push(...itemsOnPage);
-        }
-
-        idData.pdfPages = renderedPages;
-        idData.pdfName = fileName;
-        parsePdfText(fullText);
-
-        const origMap = getFieldValuesMap();
-        const boxes = {};
-        Object.keys(origMap).forEach((key) => {
-            const val = origMap[key];
-            if (!val) return;
-            const found = pageItemsList.find((it) =>
-                it.str.toUpperCase() === val.toUpperCase() ||
-                (val.length >= 4 && it.str.toUpperCase().includes(val.toUpperCase()))
-            );
-            if (found) boxes[key] = found;
-        });
-
-        idData.pdfOriginal = origMap;
-        idData.pdfBoxes = boxes;
-        saveData();
-        renderAll();
     }
 
     // 6. «Предъявить документ»: спиннер 0.25с + выдвижной QR и случайный 6-значный код
@@ -1575,34 +1579,6 @@ function enableSwipeTabs(segmented, tabsTrack) {
     const shareReqBtn = document.getElementById('idShareReqBtn');
     if (shareDocBtn) shareDocBtn.addEventListener('click', shareDocumentPdf);
     if (shareReqBtn) shareReqBtn.addEventListener('click', shareRequisites);
-
-    // Автозагрузка документа: сначала встроенный (docs-data.js), потом файл из папки
-    (async () => {
-        try {
-            const autoFile = isPassport ? 'pas.pdf' : 'udo.pdf';
-            const embKey = isPassport ? 'pas' : 'udo';
-
-            // Ждём, пока подгрузится pdf.js (он подключён с defer)
-            for (let i = 0; i < 100 && typeof window.pdfjsLib === 'undefined'; i++) {
-                await new Promise((r) => setTimeout(r, 50));
-            }
-            if (typeof window.pdfjsLib === 'undefined') return;
-
-            // 1) Встроенный PDF — работает даже при открытии через file:// (двойной клик)
-            if (window.KASPI_EMBEDDED_DOCS && window.KASPI_EMBEDDED_DOCS[embKey]) {
-                const u8 = base64ToUint8Array(window.KASPI_EMBEDDED_DOCS[embKey]);
-                await processPdfBuffer(u8.buffer, autoFile);
-                return;
-            }
-
-            // 2) Файл из папки проекта через fetch (если сайт открыт через сервер)
-            const resp = await fetch(autoFile);
-            if (resp.ok) {
-                const buf = await resp.arrayBuffer();
-                await processPdfBuffer(buf, autoFile);
-            }
-        } catch (e) {}
-    })();
 })();
 
 // === RECENTLY VIEWED CAROUSEL (20 товаров с реальными фото) ===
@@ -1761,13 +1737,19 @@ function enableSwipeTabs(segmented, tabsTrack) {
         && !hostApp.classList.contains('gos-history-app')
         && !hostApp.classList.contains('docs-app')
         && !hostApp.classList.contains('messages-app')
+        && !hostApp.classList.contains('services-app')
+        && !hostApp.classList.contains('settings-app')
+        && !hostApp.classList.contains('transfer-app')
         && !hostApp.classList.contains('chat-app');
 
     const tabHome = document.getElementById('tabHome');
     const tabMessages = document.getElementById('tabMessages');
+    const tabServices = document.getElementById('tabServices');
     const messagesFrame = document.getElementById('messagesFrame');
+    const servicesFrame = document.getElementById('servicesFrame');
     const navHome = document.getElementById('navHome');
     const navMessages = document.getElementById('navMessages');
+    const navServices = document.getElementById('navServices');
 
     function openPageOverlay(url, fullscreen) {
         if (fullscreen && window.self !== window.top) {
@@ -1796,23 +1778,46 @@ function enableSwipeTabs(segmented, tabsTrack) {
         if (!navHome || !navMessages) return;
         const homeIcon = navHome.querySelector('.nav-icon');
         const msgIcon = navMessages.querySelector('.nav-icon');
-        if (tabName === 'messages') {
-            navHome.classList.remove('active');
-            navMessages.classList.add('active');
-            if (homeIcon) homeIcon.classList.add('nav-icon-muted');
-            if (msgIcon) msgIcon.classList.add('nav-icon-active-red');
-        } else {
-            navMessages.classList.remove('active');
-            navHome.classList.add('active');
-            if (homeIcon) homeIcon.classList.remove('nav-icon-muted');
-            if (msgIcon) msgIcon.classList.remove('nav-icon-active-red');
+        const srvIcon = navServices ? navServices.querySelector('.nav-icon') : null;
+
+        navHome.classList.toggle('active', tabName === 'home');
+        navMessages.classList.toggle('active', tabName === 'messages');
+        if (navServices) navServices.classList.toggle('active', tabName === 'services');
+
+        if (homeIcon) homeIcon.classList.toggle('nav-icon-muted', tabName !== 'home');
+        if (msgIcon) msgIcon.classList.toggle('nav-icon-active-red', tabName === 'messages');
+        if (srvIcon) srvIcon.classList.toggle('nav-icon-active-red', tabName === 'services');
+    }
+
+    function switchRootTab(tabName) {
+        if (!tabHome || !tabMessages) return;
+        if (tabName === 'messages' && messagesFrame && !messagesFrame.getAttribute('src') && messagesFrame.dataset.src) {
+            messagesFrame.src = messagesFrame.dataset.src;
         }
+        if (tabName === 'services' && servicesFrame && !servicesFrame.getAttribute('src') && servicesFrame.dataset.src) {
+            servicesFrame.src = servicesFrame.dataset.src;
+        }
+        tabHome.classList.toggle('active', tabName === 'home');
+        tabMessages.classList.toggle('active', tabName === 'messages');
+        if (tabServices) tabServices.classList.toggle('active', tabName === 'services');
+        setBottomNavActive(tabName);
     }
 
     window.addEventListener('message', (e) => {
         if (!e.data) return;
         if (e.data.type === 'kaspi-open-fullscreen' && isHomePage && e.data.url) {
             openPageOverlay(e.data.url, true);
+        } else if (e.data.type === 'kaspi-switch-tab' && isHomePage && e.data.tab) {
+            switchRootTab(e.data.tab);
+        } else if (e.data.type === 'kaspi-profile-updated' && isHomePage) {
+            if (servicesFrame && servicesFrame.contentWindow) {
+                servicesFrame.contentWindow.postMessage(e.data, '*');
+            }
+            document.querySelectorAll('.page-overlay iframe').forEach((fr) => {
+                if (fr.contentWindow && fr.contentWindow !== e.source) {
+                    fr.contentWindow.postMessage(e.data, '*');
+                }
+            });
         } else if (e.data.type === 'kaspi-close-overlay') {
             const overlays = Array.from(document.querySelectorAll('.page-overlay'));
             const match = overlays.find((ov) => {
@@ -1820,6 +1825,29 @@ function enableSwipeTabs(segmented, tabsTrack) {
                 return fr && fr.contentWindow === e.source;
             }) || overlays[overlays.length - 1];
             if (match) match.remove();
+            const rootNav = document.getElementById('rootBottomNav');
+            if (rootNav) rootNav.classList.remove('hidden-by-overlay', 'dimmed');
+        } else if (e.data.type === 'kaspi-set-overlay-fullscreen') {
+            const overlays = Array.from(document.querySelectorAll('.page-overlay'));
+            const match = overlays.find((ov) => {
+                const fr = ov.querySelector('iframe');
+                return fr && fr.contentWindow === e.source;
+            });
+            const rootNav = document.getElementById('rootBottomNav');
+            if (match) {
+                match.classList.toggle('fullscreen-overlay', !!e.data.fullscreen);
+                match.style.bottom = (e.data.fullscreen && rootNav) ? (-rootNav.offsetHeight + 'px') : '';
+            }
+            if (rootNav) rootNav.classList.remove('hidden-by-overlay');
+        } else if (e.data.type === 'kaspi-dim-bottom-nav' && isHomePage) {
+            const rootNav = document.getElementById('rootBottomNav');
+            if (rootNav) rootNav.classList.toggle('dimmed', !!e.data.dim);
+        } else if (e.data.type === 'kaspi-forward-trigger-back') {
+            const ov = hostApp.querySelector(':scope > .page-overlay');
+            const fr = ov && ov.querySelector('iframe');
+            if (fr && fr.contentWindow) {
+                fr.contentWindow.postMessage({ type: 'kaspi-trigger-back' }, '*');
+            }
         } else if (e.data.type === 'kaspi-trigger-back' && typeof closeSlideRight === 'function') {
             closeSlideRight('index.html');
         }
@@ -1829,12 +1857,20 @@ function enableSwipeTabs(segmented, tabsTrack) {
         if (navMessages && tabHome && tabMessages) {
             navMessages.addEventListener('click', (e) => {
                 e.preventDefault();
-                if (messagesFrame && !messagesFrame.getAttribute('src') && messagesFrame.dataset.src) {
-                    messagesFrame.src = messagesFrame.dataset.src;
+                switchRootTab('messages');
+            });
+        }
+
+        if (navServices && tabHome && tabServices) {
+            navServices.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (tabServices.classList.contains('active')) {
+                    if (servicesFrame && servicesFrame.contentWindow) {
+                        servicesFrame.contentWindow.postMessage({ type: 'kaspi-forward-trigger-back' }, '*');
+                    }
+                    return;
                 }
-                tabHome.classList.remove('active');
-                tabMessages.classList.add('active');
-                setBottomNavActive('messages');
+                switchRootTab('services');
             });
         }
 
@@ -1849,9 +1885,7 @@ function enableSwipeTabs(segmented, tabsTrack) {
                     }
                     return;
                 }
-                tabMessages.classList.remove('active');
-                tabHome.classList.add('active');
-                setBottomNavActive('home');
+                switchRootTab('home');
             });
         }
 
@@ -1862,7 +1896,7 @@ function enableSwipeTabs(segmented, tabsTrack) {
             if (href === 'work.html') {
                 e.preventDefault();
                 openPageOverlay(href, true);
-            } else if (href === 'bank.html' || href === 'gosuslugi.html') {
+            } else if (href === 'bank.html' || href === 'gosuslugi.html' || href === 'transfers.html') {
                 e.preventDefault();
                 openPageOverlay(href, false);
             }
@@ -1933,11 +1967,1603 @@ function enableSwipeTabs(segmented, tabsTrack) {
         });
     }
 
+    if (hostApp.classList.contains('services-app')) {
+        const srvAvatar = hostApp.querySelector('.srv-avatar');
+        const srvNameEl = hostApp.querySelector('.srv-profile-name');
+
+        function applySrvAvatar(dataUrl) {
+            if (srvAvatar && dataUrl) {
+                srvAvatar.innerHTML = `<img src="${dataUrl}" alt="Аватар">`;
+            }
+        }
+
+        function applySrvName(name) {
+            if (srvNameEl && name) {
+                srvNameEl.textContent = name;
+            }
+        }
+
+        try {
+            const lsName = localStorage.getItem('kaspi_profile_name');
+            if (lsName) applySrvName(lsName);
+            const lsAvatar = localStorage.getItem('kaspi_profile_avatar');
+            if (lsAvatar) applySrvAvatar(lsAvatar);
+        } catch (e) {}
+
+        if (window.kaspiStore) {
+            window.kaspiStore.getItem('kaspi_profile_name').then((v) => { if (v) applySrvName(v); });
+            window.kaspiStore.getItem('kaspi_profile_avatar').then((v) => { if (v) applySrvAvatar(v); });
+        }
+
+        window.addEventListener('message', (e) => {
+            if (!e.data || e.data.type !== 'kaspi-profile-updated') return;
+            if (e.data.avatar) applySrvAvatar(e.data.avatar);
+            if (e.data.name) applySrvName(e.data.name);
+        });
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'kaspi_profile_avatar' && e.newValue) applySrvAvatar(e.newValue);
+            if (e.key === 'kaspi_profile_name' && e.newValue) applySrvName(e.newValue);
+        });
+
+        if (srvNameEl) {
+            srvNameEl.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (srvNameEl.parentNode.querySelector('.srv-name-input')) return;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'srv-name-input';
+                input.maxLength = 40;
+                input.value = srvNameEl.textContent.trim();
+                srvNameEl.style.display = 'none';
+                srvNameEl.parentNode.insertBefore(input, srvNameEl);
+                input.focus();
+                input.select();
+
+                let finished = false;
+                function commit(save) {
+                    if (finished) return;
+                    finished = true;
+                    const next = input.value.trim();
+                    if (save && next) {
+                        srvNameEl.textContent = next;
+                        if (window.kaspiStore) {
+                            window.kaspiStore.setItem('kaspi_profile_name', next);
+                        } else {
+                            try { localStorage.setItem('kaspi_profile_name', next); } catch (err) {}
+                        }
+                        if (window.top) {
+                            window.top.postMessage({ type: 'kaspi-profile-updated', name: next }, '*');
+                        }
+                    }
+                    input.remove();
+                    srvNameEl.style.display = '';
+                }
+
+                input.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+                input.addEventListener('blur', () => commit(true));
+                input.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') {
+                        ev.preventDefault();
+                        input.blur();
+                    } else if (ev.key === 'Escape') {
+                        ev.preventDefault();
+                        commit(false);
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            const langBtn = e.target.closest('.srv-lang-btn');
+            if (langBtn) {
+                hostApp.querySelectorAll('.srv-lang-btn').forEach((b) => b.classList.toggle('active', b === langBtn));
+                return;
+            }
+
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+
+            if (link.dataset.goHome === '1') {
+                e.preventDefault();
+                if (window.self !== window.top) {
+                    window.top.postMessage({ type: 'kaspi-switch-tab', tab: 'home' }, '*');
+                } else {
+                    window.location.href = 'index.html';
+                }
+                return;
+            }
+
+            const href = link.getAttribute('href');
+            if (href === 'work.html' || href === 'msg_guide.html') {
+                e.preventDefault();
+                openPageOverlay(href, true);
+            } else if (href === 'bank.html' || href === 'gosuslugi.html' || href === 'settings.html' || href === 'transfers.html') {
+                e.preventDefault();
+                openPageOverlay(href, false);
+            } else if (href === '#') {
+                e.preventDefault();
+            }
+        });
+
+        const srvAdsScroll = document.getElementById('srvAdsScroll');
+        if (srvAdsScroll) {
+            let isDown = false, hasDragged = false, startX = 0, startScroll = 0, velocity = 0, lastX = 0, lastTime = 0, momId = null;
+            function stopMom() { if (momId) { cancelAnimationFrame(momId); momId = null; } }
+            function startMom() {
+                stopMom();
+                function step() {
+                    if (Math.abs(velocity) < 0.3) return;
+                    srvAdsScroll.scrollLeft -= velocity;
+                    velocity *= 0.94;
+                    momId = requestAnimationFrame(step);
+                }
+                momId = requestAnimationFrame(step);
+            }
+            srvAdsScroll.addEventListener('mousedown', (e) => {
+                stopMom();
+                isDown = true;
+                hasDragged = false;
+                startX = e.pageX - srvAdsScroll.offsetLeft;
+                startScroll = srvAdsScroll.scrollLeft;
+                lastX = e.pageX;
+                lastTime = Date.now();
+                velocity = 0;
+                srvAdsScroll.style.cursor = 'grabbing';
+            });
+            window.addEventListener('mouseup', () => {
+                if (!isDown) return;
+                isDown = false;
+                srvAdsScroll.style.cursor = 'grab';
+                startMom();
+                setTimeout(() => { hasDragged = false; }, 0);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - srvAdsScroll.offsetLeft;
+                const walk = x - startX;
+                if (Math.abs(walk) > 4) hasDragged = true;
+                srvAdsScroll.scrollLeft = startScroll - walk;
+                const now = Date.now();
+                const dt = Math.max(1, now - lastTime);
+                velocity = ((e.pageX - lastX) / dt) * 16;
+                lastX = e.pageX;
+                lastTime = now;
+            });
+            srvAdsScroll.addEventListener('click', (e) => {
+                if (hasDragged) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
+        }
+    }
+
+    if (hostApp.classList.contains('settings-app')) {
+        const photoInput = document.getElementById('setPhotoInput');
+        const avatarPreview = document.getElementById('setAvatarPreview');
+
+        function applySettingsAvatar(dataUrl) {
+            if (avatarPreview && dataUrl) {
+                avatarPreview.innerHTML = `<img src="${dataUrl}" alt="Аватар">`;
+            }
+        }
+
+        try {
+            const lsAvatar = localStorage.getItem('kaspi_profile_avatar');
+            if (lsAvatar) applySettingsAvatar(lsAvatar);
+        } catch (e) {}
+
+        if (window.kaspiStore) {
+            window.kaspiStore.getItem('kaspi_profile_avatar').then((v) => { if (v) applySettingsAvatar(v); });
+        }
+
+        hostApp.addEventListener('click', (e) => {
+            const sw = e.target.closest('.kaspi-switch');
+            if (sw) {
+                const next = !sw.classList.contains('active');
+                sw.classList.toggle('active', next);
+                sw.setAttribute('aria-checked', String(next));
+                return;
+            }
+
+            if (e.target.closest('#setPhotoTrigger') || e.target.closest('#setChangePhotoBtn')) {
+                if (photoInput) photoInput.click();
+                return;
+            }
+
+            const link = e.target.closest('a[href="#"]');
+            if (link) e.preventDefault();
+        });
+
+        if (photoInput && avatarPreview) {
+            photoInput.addEventListener('change', () => {
+                const file = photoInput.files && photoInput.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const dataUrl = reader.result;
+                    applySettingsAvatar(dataUrl);
+                    if (window.kaspiStore) {
+                        window.kaspiStore.setItem('kaspi_profile_avatar', dataUrl);
+                    } else {
+                        try { localStorage.setItem('kaspi_profile_avatar', dataUrl); } catch (e) {}
+                    }
+                    if (window.top) {
+                        window.top.postMessage({ type: 'kaspi-profile-updated', avatar: dataUrl }, '*');
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+    }
+
+    if (hostApp.classList.contains('transfer-app')) {
+        const trSegmented = document.getElementById('trSegmented');
+        const trTabsTrack = document.getElementById('trTabsTrack');
+        const segBtns = Array.from(hostApp.querySelectorAll('#trSegmented .gos-seg-btn'));
+        enableSwipeTabs(trSegmented, trTabsTrack);
+
+        const freqList = document.getElementById('trFrequentList');
+        const histGroups = document.getElementById('trHistoryGroups');
+        const histSearch = document.getElementById('trHistorySearch');
+        const ownAlert = document.getElementById('trOwnAlert');
+        const ownCancelBtn = document.getElementById('trOwnCancelBtn');
+        const ownOpenDepBtn = document.getElementById('trOwnOpenDepBtn');
+
+        const formScreen = document.getElementById('trFormScreen');
+        const confirmScreen = document.getElementById('trConfirmScreen');
+        const successScreen = document.getElementById('trSuccessScreen');
+
+        const formTitle = document.getElementById('trFormTitle');
+        const sourceCardWrap = document.getElementById('trSourceCardWrap');
+        const topupInputs = document.getElementById('trTopupInputs');
+        const topupTargetCard = document.getElementById('trTopupTargetCard');
+        const topupCardBox = document.getElementById('trTopupCardBox');
+        const topupCardInput = document.getElementById('trTopupCardInput');
+        const topupCardBanner = document.getElementById('trTopupCardBanner');
+        const topupBankLogo = document.getElementById('trTopupBankLogo');
+        const topupBankName = document.getElementById('trTopupBankName');
+        const topupCardError = document.getElementById('trTopupCardError');
+        const topupExpBox = document.getElementById('trTopupExpBox');
+        const topupExpInput = document.getElementById('trTopupExpInput');
+        const topupExpError = document.getElementById('trTopupExpError');
+        let topupDetectedBank = null;
+        const sourceBalanceEl = document.getElementById('trSourceBalance');
+        const topupBalanceEl = document.getElementById('trTopupBalance');
+        const confirmBalanceEl = document.getElementById('trConfirmBalance');
+        const modeSeg = document.getElementById('trModeSeg');
+        const modeQrBtn = document.getElementById('trModeQrBtn');
+        const phoneWrap = document.getElementById('trPhoneFieldWrap');
+        const phoneBox = document.getElementById('trPhoneBox');
+        const phoneError = document.getElementById('trPhoneError');
+        const phoneBanner = document.getElementById('trPhoneBanner');
+        const phoneBannerName = document.getElementById('trPhoneBannerName');
+        const phoneBannerSub = document.getElementById('trPhoneBannerSub');
+        const phoneChangeBankBtn = document.getElementById('trPhoneChangeBankBtn');
+        const phoneBannerBankLogo = document.getElementById('trPhoneBannerBankLogo');
+        const pickerLoader = document.getElementById('trPickerLoader');
+        const pickerLoaderCard = document.getElementById('trPickerLoaderCard');
+        const bankPickerBackdrop = document.getElementById('trBankPickerBackdrop');
+        const bankPickerSheet = document.getElementById('trBankPickerSheet');
+        const bankPickerList = document.getElementById('trBankPickerList');
+        const bankPickerClose = document.getElementById('trBankPickerClose');
+        const cardWrap = document.getElementById('trCardFieldWrap');
+        const phoneInput = document.getElementById('trPhoneInput');
+        const cardInput = document.getElementById('trCardInput');
+        const cardBox = document.getElementById('trCardBox');
+        const cardGoldIcon = document.getElementById('trCardGoldIcon');
+        const cardError = document.getElementById('trCardError');
+        const cardBanner = document.getElementById('trCardBanner');
+        const cardBannerName = document.getElementById('trCardBannerName');
+        const bankBanner = document.getElementById('trBankBanner');
+        const bankIconWrap = document.getElementById('trBankIconWrap');
+        const bankNameEl = document.getElementById('trBankName');
+        const otherBankAlert = document.getElementById('trOtherBankAlert');
+        const otherGoBtn = document.getElementById('trOtherGoBtn');
+        const otherCancelBtn = document.getElementById('trOtherCancelBtn');
+        const cardFloatLbl = document.getElementById('trCardFloatLbl');
+        const amountBox = document.getElementById('trAmountBox');
+        const amountError = document.getElementById('trAmountError');
+        const receiptScreen = document.getElementById('trReceiptScreen');
+        const recoGrid = document.getElementById('trRecoGrid');
+        const amountInput = document.getElementById('trAmountInput');
+        const feeRow = document.getElementById('trFeeRow');
+        const msgSection = document.getElementById('trMsgSection');
+        const msgInput = document.getElementById('trMsgInput');
+        const msgCount = document.getElementById('trMsgCount');
+        const submitBtn = document.getElementById('trSubmitBtn');
+        const topupNote = document.getElementById('trTopupNote');
+
+        let balance = 13371.10;
+        let freqRecipients = [];
+        let historyItems = [
+            { date: '30 ноября', to: 'Айгерим Н.', sub: 'Клиенту Kaspi', amount: 540 },
+            { date: '30 ноября', to: 'Айгерим Н.', sub: 'Клиенту Kaspi', amount: 2500 },
+            { date: '28 ноября', to: 'Болат К.', sub: 'Клиенту Kaspi', amount: 10200 },
+            { date: '27 ноября', to: 'Динара Т.', sub: 'Клиенту Kaspi', amount: 10000 }
+        ];
+
+        const oldSeedNames = new Set(['Дамир Д.', 'Айдар Г.', 'Максим С.', 'Карго Венера', 'Светлана О.', 'Алмагуль Е.', 'Платон У.']);
+
+        try {
+            const sb = localStorage.getItem('kaspi_gold_balance');
+            if (sb !== null && !isNaN(parseFloat(sb))) balance = parseFloat(sb);
+            const sf = localStorage.getItem('kaspi_transfers_freq');
+            if (sf) {
+                const parsedFreq = JSON.parse(sf).filter((r) => r && !oldSeedNames.has(r.name));
+                freqRecipients = parsedFreq;
+            }
+            const sh = localStorage.getItem('kaspi_transfers_history');
+            if (sh) {
+                const parsedHist = JSON.parse(sh).filter((it) => it && !oldSeedNames.has(it.to));
+                if (parsedHist.length) historyItems = parsedHist;
+            }
+        } catch (e) {}
+
+        function saveTransfersState() {
+            try {
+                localStorage.setItem('kaspi_gold_balance', String(balance.toFixed(2)));
+                localStorage.setItem('kaspi_transfers_freq', JSON.stringify(freqRecipients));
+                localStorage.setItem('kaspi_transfers_history', JSON.stringify(historyItems));
+            } catch (e) {}
+        }
+
+        function fmtMoney(num, withDec) {
+            const fixed = withDec ? num.toFixed(2) : Math.round(num).toString();
+            const parts = fixed.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            return (withDec ? parts.join(',') : parts[0]) + ' ₸';
+        }
+
+        function updateBalancesUI() {
+            const txt = fmtMoney(balance, true);
+            if (sourceBalanceEl) sourceBalanceEl.textContent = txt;
+            if (topupBalanceEl) topupBalanceEl.textContent = txt;
+            if (confirmBalanceEl) confirmBalanceEl.textContent = txt;
+        }
+
+        function setParentFullscreen(isFull) {
+            if (window.self !== window.top) {
+                let navH = 65;
+                try {
+                    const pNav = window.parent.document.getElementById('rootBottomNav');
+                    if (pNav && pNav.offsetHeight) navH = pNav.offsetHeight;
+                } catch (e) {}
+                hostApp.style.setProperty('--parent-nav-h', `${navH}px`);
+                hostApp.classList.toggle('tr-parent-fullscreen', !!isFull);
+                window.parent.postMessage({ type: 'kaspi-set-overlay-fullscreen', fullscreen: isFull }, '*');
+            }
+        }
+
+        function switchTrTab(tab) {
+            const idx = tab === 'history' ? 1 : 0;
+            if (segBtns[idx]) segBtns[idx].click();
+        }
+
+        function renderFrequent() {
+            if (!freqList) return;
+            freqList.innerHTML = freqRecipients.map((r, idx) => `
+                <button type="button" class="tr-freq-row" data-freq-idx="${idx}">
+                    <img src="bank/KGold.png" alt="" class="tr-kgold-img" draggable="false">
+                    <span class="tr-freq-name">${r.name}</span>
+                    <span class="tr-freq-dots">···</span>
+                </button>
+            `).join('');
+        }
+
+        function renderHistory(query) {
+            if (!histGroups) return;
+            const q = (query || '').trim().toLowerCase();
+            const filtered = historyItems.filter((it) => !q || it.to.toLowerCase().includes(q) || String(it.amount).includes(q));
+            const grouped = [];
+            filtered.forEach((it) => {
+                let g = grouped.find((x) => x.date === it.date);
+                if (!g) { g = { date: it.date, items: [] }; grouped.push(g); }
+                g.items.push(it);
+            });
+            histGroups.innerHTML = grouped.map((g) => `
+                <div class="tr-hist-group">
+                    <div class="tr-hist-date">${g.date}</div>
+                    ${g.items.map((it) => {
+                        const globalIdx = historyItems.indexOf(it);
+                        return `
+                        <div class="tr-hist-row" data-hist-idx="${globalIdx}" style="cursor: pointer;">
+                            <span class="tr-type-icon-bg">
+                                <img src="transfer/01_red_icon_1.png" alt="" class="tr-hist-icon-gray" draggable="false">
+                            </span>
+                            <div class="tr-hist-info">
+                                <span class="tr-hist-from">Kaspi Gold</span>
+                                <span class="tr-hist-to"><img src="transfer/arrow.png?v=66" alt="→" class="tr-hist-arrow-img" draggable="false"> ${it.to}</span>
+                                <span class="tr-hist-sub">${it.sub}</span>
+                            </div>
+                            <span class="tr-hist-amount">${fmtMoney(it.amount, false)}</span>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `).join('');
+        }
+
+        let currentAction = 'kaspi';
+        let currentMode = 'phone';
+        let currentAmount = 0;
+        let lastTransfer = null;
+        let customRecipName = 'Ерлан М.';
+
+        function syncBannerNames(name) {
+            customRecipName = name;
+            if (phoneBannerName) phoneBannerName.textContent = name;
+            if (cardBannerName) cardBannerName.textContent = name;
+        }
+
+        function setDimBottomNav(dim) {
+            if (window.self !== window.top) {
+                window.parent.postMessage({ type: 'kaspi-dim-bottom-nav', dim: !!dim }, '*');
+            }
+        }
+
+        function makeBannerNameEditable(el) {
+            if (!el) return;
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (el.parentNode.querySelector('.tr-recip-banner-input')) return;
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.className = 'tr-recip-banner-input';
+                inp.maxLength = 32;
+                inp.value = customRecipName;
+                el.style.display = 'none';
+                el.parentNode.insertBefore(inp, el);
+                inp.focus();
+                inp.select();
+
+                let done = false;
+                function finish(save) {
+                    if (done) return;
+                    done = true;
+                    const v = inp.value.trim();
+                    if (save && v) syncBannerNames(v);
+                    inp.remove();
+                    el.style.display = '';
+                }
+                inp.addEventListener('blur', () => finish(true));
+                inp.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); }
+                    else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+                });
+            });
+        }
+        makeBannerNameEditable(phoneBannerName);
+        makeBannerNameEditable(cardBannerName);
+
+        function setTransferMode(mode) {
+            currentMode = mode;
+            if (modeSeg) {
+                modeSeg.querySelectorAll('.tr-mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+            }
+            if (phoneWrap) phoneWrap.style.display = mode === 'phone' ? '' : 'none';
+            if (cardWrap) cardWrap.style.display = mode === 'card' ? '' : 'none';
+        }
+
+        const BANK_BINS = [
+            { bin: '440043', name: 'Kaspi Bank', url: 'https://www.google.com/s2/favicons?domain=kaspi.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#E84C3D"/><text x="14" y="19" text-anchor="middle" fill="#FFF" font-size="14" font-weight="700" font-family="Arial">K</text></svg>' },
+            { bin: '405255', alt: '4052', name: 'Alatau City Bank', url: 'https://www.google.com/s2/favicons?domain=alataucitybank.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#F36F21"/><text x="14" y="18" text-anchor="middle" fill="#FFF" font-size="11" font-weight="700" font-family="Arial">AC</text></svg>' },
+            { bin: '439087', alt: '4390', name: 'Altyn bank', url: 'https://www.google.com/s2/favicons?domain=altynbank.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#C8102E"/><circle cx="14" cy="14" r="7" fill="#FFF"/></svg>' },
+            { bin: '402134', alt: '4021', name: 'Bank CenterCredit', url: 'https://www.google.com/s2/favicons?domain=bcc.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#1C1C1E"/><circle cx="14" cy="14" r="7" fill="#F5C518"/><circle cx="14" cy="14" r="3" fill="#1C1C1E"/></svg>' },
+            { bin: '418786', alt: '4187', name: 'Bank RBK', url: 'https://www.google.com/s2/favicons?domain=bankrbk.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#00AEEF"/><text x="14" y="18" text-anchor="middle" fill="#FFF" font-size="10" font-weight="700" font-family="Arial">RBK</text></svg>' },
+            { bin: '462739', alt: '4627', name: 'Bereke Bank', url: 'https://www.google.com/s2/favicons?domain=berekebank.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#15B53A"/><rect x="5" y="6" width="18" height="7" rx="3" fill="#0088FF"/></svg>' },
+            { bin: '489999', alt: '4899', name: 'BNK Commercial Bank', url: 'transfer/BNK.png', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#B91C1C"/><text x="14" y="18" text-anchor="middle" fill="#FFF" font-size="10" font-weight="700" font-family="Arial">BNK</text></svg>' },
+            { bin: '415218', alt: '4152', name: 'Eurasian Bank', url: 'https://habrastorage.org/getpro/moikrug/uploads/company/100/007/758/7/logo/medium_83b5009e040969ee7b60362ad7426573.jpeg', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#D91C5C"/><polygon points="14,6 22,12 14,22 6,12" fill="#FFF"/></svg>' },
+            { bin: '404244', alt: '4042', name: 'ForteBank', url: 'https://logo-teka.com/wp-content/uploads/2026/08/forte-bank-icon.png', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#9E1B5E"/><text x="14" y="19" text-anchor="middle" fill="#FFF" font-size="15" font-weight="700" font-family="Arial">F</text></svg>' },
+            { bin: '400289', alt: '4002', name: 'Freedom Bank', url: 'https://www.google.com/s2/favicons?domain=bankffin.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#21A038"/><text x="14" y="19" text-anchor="middle" fill="#FFF" font-size="13" font-weight="700" font-family="Arial">FR</text></svg>' },
+            { bin: '400303', alt: '4003', name: 'Halyk Bank', url: 'https://www.google.com/s2/favicons?domain=halykbank.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#FFFFFF"/><path d="M14 4L24 14L14 24L4 14Z" fill="#0B7A4B"/><path d="M9 12C12 9 16 17 19 14" stroke="#E5B842" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>' },
+            { bin: '404932', alt: '4049', name: 'Home Credit Bank', url: 'https://www.google.com/s2/favicons?domain=homecredit.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#E11B22"/><text x="14" y="18" text-anchor="middle" fill="#FFF" font-size="11" font-weight="700" font-family="Arial">HC</text></svg>' },
+            { bin: '476214', alt: '4762', name: 'KMF Bank', url: 'https://www.google.com/s2/favicons?domain=kmf.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#F59E0B"/><polygon points="14,5 23,14 14,23 5,14" fill="#DC2626"/></svg>' },
+            { bin: '434756', alt: '4347', name: 'KZI Bank', url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0aI-WQzfrwgj_L_chCT66GQvd0ddk7Y0-1gGtsO9P93TFEjB7hD_vIfI&s=10', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#B91C1C"/><text x="14" y="18" text-anchor="middle" fill="#FFF" font-size="10" font-weight="700" font-family="Arial">KZI</text></svg>' },
+            { bin: '402135', name: 'Nurbank', url: 'https://www.google.com/s2/favicons?domain=nurbank.kz&sz=64', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#0066B3"/><text x="14" y="19" text-anchor="middle" fill="#FFF" font-size="15" font-weight="700" font-family="Arial">N</text></svg>' },
+            { bin: '427850', alt: '4278', name: 'Otbasy bank', url: 'transfer/otbasy.png', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#0D9488"/><rect x="6" y="10" width="16" height="10" rx="2" fill="#FFF"/></svg>' },
+            { bin: '408577', alt: '4085', name: 'Qazpost', url: 'transfer/kazpost.png', svg: '<svg viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#0072CE"/><path d="M5 10L14 16L23 10" stroke="#FFD100" stroke-width="2.4" fill="none"/></svg>' }
+        ];
+
+        function renderBankLogoHtml(bank) {
+            if (!bank) return '';
+            const fallbackSvg = bank.svg.replace('<svg ', '<svg style="display:none;" ');
+            return `<img src="${bank.url}" alt="${bank.name}" class="tr-bank-logo-sq" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">${fallbackSvg}`;
+        }
+
+        function detectBankByCard(digits) {
+            if (digits.length < 6) return null;
+            const bin6 = digits.slice(0, 6);
+            return BANK_BINS.find((b) => b.bin === bin6 || (b.alt && digits.startsWith(b.alt))) || null;
+        }
+
+        let currentDetectedBank = null;
+        let selectedPhoneBank = null;
+        let phoneBankTimer = null;
+        let phoneBankMsgTimer = null;
+
+        function openBankPicker() {
+            if (!bankPickerList || !bankPickerSheet || !bankPickerBackdrop) return;
+            const banks = BANK_BINS.filter((b) => b.bin !== '440043');
+            bankPickerList.innerHTML = banks.map((b) => `
+                <button type="button" class="tr-picker-row${selectedPhoneBank && selectedPhoneBank.bin === b.bin ? ' selected' : ''}" data-bank-bin="${b.bin}">
+                    <span class="tr-picker-radio"></span>
+                    <span class="tr-bank-icon-wrap">${renderBankLogoHtml(b)}</span>
+                    <span class="tr-picker-row-name">${b.name}</span>
+                </button>
+            `).join('');
+            bankPickerSheet.style.transition = '';
+            bankPickerSheet.style.transform = '';
+            bankPickerBackdrop.classList.add('open');
+            bankPickerSheet.classList.add('open');
+        }
+
+        function closeBankPicker() {
+            clearTimeout(phoneBankTimer);
+            clearTimeout(phoneBankMsgTimer);
+            if (pickerLoader) pickerLoader.classList.remove('open');
+            if (pickerLoaderCard) pickerLoaderCard.classList.remove('show-msg');
+            if (bankPickerBackdrop) bankPickerBackdrop.classList.remove('open');
+            if (bankPickerSheet) {
+                bankPickerSheet.style.transition = '';
+                bankPickerSheet.style.transform = '';
+                bankPickerSheet.classList.remove('open');
+            }
+        }
+
+        // Свайп вниз для закрытия шторки выбора банка
+        if (bankPickerSheet) {
+            let pkDrag = false, pkStartY = 0, pkDy = 0;
+            bankPickerSheet.addEventListener('touchstart', (e) => {
+                if (!bankPickerSheet.classList.contains('open')) return;
+                const atTop = !bankPickerList || bankPickerList.scrollTop <= 0;
+                if (!atTop && !e.target.closest('.tr-picker-head, .tr-picker-handle-wrap')) return;
+                pkDrag = true;
+                pkStartY = e.touches[0].clientY;
+                pkDy = 0;
+                bankPickerSheet.style.transition = 'none';
+            }, { passive: true });
+            bankPickerSheet.addEventListener('touchmove', (e) => {
+                if (!pkDrag) return;
+                pkDy = Math.max(0, e.touches[0].clientY - pkStartY);
+                if (pkDy > 0) {
+                    if (e.cancelable) e.preventDefault();
+                    bankPickerSheet.style.transform = `translateY(${pkDy}px)`;
+                }
+            }, { passive: false });
+            bankPickerSheet.addEventListener('touchend', () => {
+                if (!pkDrag) return;
+                pkDrag = false;
+                bankPickerSheet.style.transition = '';
+                if (pkDy > 80) {
+                    closeBankPicker();
+                } else {
+                    bankPickerSheet.style.transform = '';
+                }
+            }, { passive: true });
+        }
+
+        function selectOtherPhoneBank(bank) {
+            clearTimeout(phoneBankTimer);
+            clearTimeout(phoneBankMsgTimer);
+            selectedPhoneBank = null;
+            if (pickerLoaderCard) pickerLoaderCard.classList.remove('show-msg');
+            if (pickerLoader) pickerLoader.classList.add('open');
+
+            phoneBankMsgTimer = setTimeout(() => {
+                if (pickerLoaderCard) pickerLoaderCard.classList.add('show-msg');
+            }, 3500);
+
+            phoneBankTimer = setTimeout(() => {
+                closeBankPicker();
+                selectedPhoneBank = bank;
+                if (phoneBannerSub) phoneBannerSub.textContent = `Деньги поступят на карту ${bank.name}`;
+                if (phoneChangeBankBtn) phoneChangeBankBtn.style.display = 'flex';
+                if (phoneBannerBankLogo) {
+                    phoneBannerBankLogo.innerHTML = renderBankLogoHtml(bank);
+                    phoneBannerBankLogo.style.display = 'flex';
+                }
+                if (phoneBox) phoneBox.classList.add('has-banner');
+                if (phoneBanner) {
+                    phoneBanner.classList.add('other-bank');
+                    phoneBanner.classList.add('open');
+                }
+            }, 6500);
+        }
+
+        if (bankPickerList) {
+            bankPickerList.addEventListener('click', (e) => {
+                const row = e.target.closest('.tr-picker-row[data-bank-bin]');
+                if (!row) return;
+                bankPickerList.querySelectorAll('.tr-picker-row').forEach((r) => r.classList.remove('selected'));
+                row.classList.add('selected');
+                const bank = BANK_BINS.find((b) => b.bin === row.dataset.bankBin);
+                if (bank) {
+                    setTimeout(() => selectOtherPhoneBank(bank), 180);
+                }
+            });
+        }
+        if (bankPickerClose) bankPickerClose.addEventListener('click', closeBankPicker);
+        if (bankPickerBackdrop) bankPickerBackdrop.addEventListener('click', closeBankPicker);
+        if (phoneChangeBankBtn) {
+            phoneChangeBankBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openBankPicker();
+            });
+        }
+
+        function updateSubmitButtonText() {
+            if (!submitBtn) return;
+            const fee = (currentAction === 'other' && currentAmount > 0) ? 200 : 0;
+            submitBtn.textContent = `Перевести ${fmtMoney(currentAmount + fee, false)}`;
+        }
+
+        function updateCardState(digits, fromSwitch) {
+            const isKaspi = currentAction === 'kaspi';
+            const isOther = currentAction === 'other';
+            const bank = detectBankByCard(digits);
+            currentDetectedBank = bank;
+
+            if (isKaspi && digits.length >= 6 && digits.slice(0, 6) !== '440043' && !fromSwitch) {
+                if (cardBanner) cardBanner.classList.remove('open');
+                if (bankBanner) bankBanner.classList.remove('open');
+                if (cardBox) cardBox.classList.remove('has-banner');
+                if (otherBankAlert) otherBankAlert.classList.add('open');
+                return;
+            }
+
+            if (isKaspi) {
+                const ok = digits.length === 16 && digits.slice(0, 6) === '440043';
+                if (cardBox) cardBox.classList.toggle('has-banner', ok);
+                if (cardBanner) cardBanner.classList.toggle('open', ok);
+                if (bankBanner) bankBanner.classList.remove('open');
+            } else if (isOther) {
+                if (cardBanner) cardBanner.classList.remove('open');
+                if (digits.length < 16) {
+                    if (cardBox) cardBox.classList.remove('has-banner', 'has-error');
+                    if (bankBanner) bankBanner.classList.remove('open');
+                    if (cardError) cardError.textContent = '';
+                    return;
+                }
+                if (bank) {
+                    if (bankIconWrap) bankIconWrap.innerHTML = renderBankLogoHtml(bank);
+                    if (bankNameEl) bankNameEl.textContent = bank.name;
+                    if (cardBox) {
+                        cardBox.classList.remove('has-error');
+                        cardBox.classList.add('has-banner');
+                    }
+                    if (cardError) cardError.textContent = '';
+                    if (bankBanner) bankBanner.classList.add('open');
+                } else {
+                    if (cardBox) {
+                        cardBox.classList.remove('has-banner');
+                        cardBox.classList.add('has-error');
+                    }
+                    if (bankBanner) bankBanner.classList.remove('open');
+                    if (cardError) cardError.textContent = 'Карты с таким номером не существует';
+                }
+            }
+        }
+
+        function openTransferForm(action, prefill) {
+            currentAction = action;
+            currentAmount = prefill && prefill.amount ? prefill.amount : 0;
+            if (amountInput) amountInput.value = fmtMoney(currentAmount, false);
+            if (submitBtn) submitBtn.textContent = `Перевести ${fmtMoney(currentAmount, false)}`;
+            if (amountBox) amountBox.classList.remove('has-error', 'is-focused');
+            if (amountError) amountError.textContent = '';
+
+            phoneDigits = prefill && prefill.phone ? extractSubscriberDigits(prefill.phone) : '';
+            if (phoneInput) phoneInput.value = phoneDigits ? renderPhoneMask(phoneDigits) : '';
+            if (cardInput) cardInput.value = prefill && prefill.card ? prefill.card : '';
+            if (cardBox) cardBox.classList.remove('has-error', 'has-value', 'is-focused', 'has-banner');
+            if (cardError) cardError.textContent = '';
+            if (phoneBox) phoneBox.classList.remove('has-error', 'is-focused');
+            if (phoneError) phoneError.textContent = '';
+            if (cardGoldIcon) cardGoldIcon.classList.remove('visible');
+            if (bankBanner) bankBanner.classList.remove('open');
+            if (msgInput) msgInput.value = '';
+            if (msgCount) msgCount.textContent = '0';
+
+            clearTimeout(phoneBankTimer);
+            clearTimeout(phoneBankMsgTimer);
+            selectedPhoneBank = null;
+            currentDetectedBank = null;
+            topupDetectedBank = null;
+            if (topupCardInput) topupCardInput.value = '';
+            if (topupExpInput) topupExpInput.value = '';
+            if (topupCardBox) topupCardBox.classList.remove('has-error', 'has-value', 'is-focused', 'has-banner');
+            if (topupExpBox) topupExpBox.classList.remove('has-error', 'has-value', 'is-focused');
+            if (topupCardBanner) topupCardBanner.classList.remove('open');
+            if (topupCardError) topupCardError.textContent = '';
+            if (topupExpError) topupExpError.textContent = '';
+            if (phoneBanner) phoneBanner.classList.remove('other-bank');
+            if (phoneChangeBankBtn) phoneChangeBankBtn.style.display = 'none';
+            if (phoneBannerBankLogo) phoneBannerBankLogo.style.display = 'none';
+            if (phoneBannerSub) phoneBannerSub.textContent = 'Деньги поступят на карту Kaspi Gold';
+            closeBankPicker();
+
+            syncBannerNames((prefill && prefill.name) ? prefill.name : 'Ерлан М.');
+            const showKaspiPhoneBanner = phoneDigits.length === 10 && action === 'kaspi';
+            if (phoneBox) {
+                phoneBox.classList.toggle('has-value', phoneDigits.length > 0);
+                phoneBox.classList.toggle('has-banner', showKaspiPhoneBanner);
+            }
+            if (phoneBanner) phoneBanner.classList.toggle('open', showKaspiPhoneBanner);
+            if (cardBanner) cardBanner.classList.remove('open');
+
+            const isTopup = action === 'topup';
+            const isOther = action === 'other';
+            const isKaspi = action === 'kaspi';
+
+            if (formTitle) {
+                formTitle.textContent = isTopup ? 'Пополнить Kaspi Gold'
+                    : isOther ? 'Клиенту другого банка'
+                    : action === 'intl' ? 'Международные переводы'
+                    : 'Клиенту Kaspi';
+            }
+
+            if (cardFloatLbl) cardFloatLbl.textContent = isOther ? 'Номер карты получателя' : 'Kaspi Gold получателя';
+            if (sourceCardWrap) sourceCardWrap.style.display = isTopup ? 'none' : '';
+            if (topupInputs) topupInputs.style.display = isTopup ? '' : 'none';
+            if (topupTargetCard) topupTargetCard.style.display = isTopup ? '' : 'none';
+            if (modeSeg) modeSeg.style.display = isTopup ? 'none' : '';
+            if (phoneWrap) phoneWrap.style.display = isTopup ? 'none' : '';
+            if (cardWrap) cardWrap.style.display = 'none';
+            if (modeQrBtn) modeQrBtn.style.display = isKaspi ? '' : 'none';
+            if (feeRow) feeRow.style.display = isOther ? '' : 'none';
+            if (msgSection) msgSection.style.display = isKaspi ? '' : 'none';
+            if (topupNote) topupNote.style.display = isTopup ? '' : 'none';
+            if (receiptScreen) receiptScreen.classList.remove('active');
+
+            if (!isTopup) {
+                setTransferMode(prefill && prefill.mode === 'card' ? 'card' : 'phone');
+            }
+            if (prefill && prefill.card && cardInput) {
+                const cd = prefill.card.replace(/\D/g, '').slice(0, 16);
+                cardInput.value = cd.replace(/(\d{4})(?=\d)/g, '$1 ');
+                if (cardBox) cardBox.classList.add('has-value');
+                updateCardState(cd, true);
+            }
+            if (confirmScreen) confirmScreen.classList.remove('active');
+            if (successScreen) successScreen.classList.remove('active');
+            if (formScreen) formScreen.classList.add('active');
+            setParentFullscreen(true);
+        }
+
+        function closeAllSubscreens() {
+            if (formScreen) formScreen.classList.remove('active');
+            if (confirmScreen) confirmScreen.classList.remove('active');
+            if (successScreen) successScreen.classList.remove('active');
+            if (receiptScreen) receiptScreen.classList.remove('active');
+            setParentFullscreen(false);
+        }
+
+        if (histSearch) histSearch.addEventListener('input', () => renderHistory(histSearch.value));
+
+        hostApp.querySelectorAll('.tr-type-row').forEach((row) => {
+            row.addEventListener('click', () => {
+                const act = row.dataset.trAction;
+                if (act === 'own') {
+                    if (ownAlert) ownAlert.classList.add('open');
+                    setDimBottomNav(true);
+                } else {
+                    openTransferForm(act);
+                }
+            });
+        });
+
+        if (ownCancelBtn) ownCancelBtn.addEventListener('click', () => {
+            ownAlert.classList.remove('open');
+            setDimBottomNav(false);
+        });
+        if (ownOpenDepBtn) ownOpenDepBtn.addEventListener('click', () => {
+            ownAlert.classList.remove('open');
+            setDimBottomNav(false);
+        });
+
+        if (freqList) {
+            freqList.addEventListener('click', (e) => {
+                const btn = e.target.closest('.tr-freq-row');
+                if (!btn) return;
+                const rec = freqRecipients[Number(btn.dataset.freqIdx)];
+                if (rec) openTransferForm('kaspi', rec);
+            });
+        }
+
+        if (modeSeg) {
+            modeSeg.addEventListener('click', (e) => {
+                const btn = e.target.closest('.tr-mode-btn');
+                if (!btn) return;
+                if (btn.dataset.mode === 'qr') {
+                    const qrBtn = window.parent && window.parent.document.getElementById('navQR');
+                    if (qrBtn) qrBtn.click();
+                    return;
+                }
+                setTransferMode(btn.dataset.mode);
+            });
+        }
+
+        let phoneDigits = '';
+
+        function extractSubscriberDigits(raw) {
+            let d = raw.replace(/\D/g, '');
+            if (!d) return '';
+            if (d.length >= 11 && (d[0] === '7' || d[0] === '8')) d = d.slice(1);
+            return d.slice(0, 10);
+        }
+
+        function renderPhoneMask(subDigits) {
+            const g1 = subDigits.slice(0, 3).padEnd(3, ' ');
+            const g2 = subDigits.slice(3, 6).padEnd(3, ' ');
+            const g3 = subDigits.slice(6, 8).padEnd(2, ' ');
+            const g4 = subDigits.slice(8, 10).padEnd(2, ' ');
+            return `+7 (${g1}) ${g2}-${g3}-${g4}`;
+        }
+
+        function phoneCursorForCount(len) {
+            if (len <= 3) return 4 + len;
+            if (len <= 6) return 6 + len;
+            if (len <= 8) return 7 + len;
+            return 8 + len;
+        }
+
+        function applyPhoneDigits(nextSubDigits, showCursor) {
+            phoneDigits = nextSubDigits.slice(0, 10);
+            if (!phoneInput) return;
+            phoneInput.value = renderPhoneMask(phoneDigits);
+            if (showCursor) {
+                const pos = phoneCursorForCount(phoneDigits.length);
+                try { phoneInput.setSelectionRange(pos, pos); } catch (e) {}
+            }
+            if (phoneBox) phoneBox.classList.add('has-value');
+            if (phoneDigits.length === 10) {
+                validatePhone(false);
+            } else {
+                selectedPhoneBank = null;
+                clearTimeout(phoneBankTimer);
+                clearTimeout(phoneBankMsgTimer);
+                if (phoneBanner) phoneBanner.classList.remove('open', 'other-bank');
+                if (phoneBox) phoneBox.classList.remove('has-banner');
+                if (phoneDigits.length === 0 && phoneBox) {
+                    phoneBox.classList.remove('has-error');
+                    if (phoneError) phoneError.textContent = '';
+                }
+            }
+        }
+
+        function validatePhone(showErr) {
+            if (!phoneInput) return true;
+            const valid = phoneDigits.length === 10;
+            if (valid) {
+                if (phoneBox) phoneBox.classList.remove('has-error');
+                if (phoneError) phoneError.textContent = '';
+                if (currentAction === 'other') {
+                    if (selectedPhoneBank) {
+                        if (phoneBox) phoneBox.classList.add('has-banner');
+                        if (phoneBanner) {
+                            phoneBanner.classList.add('other-bank');
+                            phoneBanner.classList.add('open');
+                        }
+                    } else if (!pickerLoader?.classList.contains('open')) {
+                        openBankPicker();
+                    }
+                } else {
+                    if (phoneBox) phoneBox.classList.add('has-banner');
+                    if (phoneBannerSub) phoneBannerSub.textContent = 'Деньги поступят на карту Kaspi Gold';
+                    if (phoneChangeBankBtn) phoneChangeBankBtn.style.display = 'none';
+                    if (phoneBannerBankLogo) phoneBannerBankLogo.style.display = 'none';
+                    if (phoneBanner) {
+                        phoneBanner.classList.remove('other-bank');
+                        phoneBanner.classList.add('open');
+                    }
+                }
+            } else {
+                clearTimeout(phoneBankTimer);
+                clearTimeout(phoneBankMsgTimer);
+                selectedPhoneBank = null;
+                if (phoneBanner) phoneBanner.classList.remove('open', 'other-bank');
+                if (phoneBox) phoneBox.classList.remove('has-banner');
+                if (showErr) {
+                    if (phoneBox) phoneBox.classList.add('has-error');
+                    if (phoneError) phoneError.textContent = 'Проверьте правильность ввода данных';
+                }
+            }
+            return valid;
+        }
+
+        if (phoneInput) {
+            phoneInput.addEventListener('focus', () => {
+                if (phoneBox) phoneBox.classList.add('is-focused');
+                if (phoneDigits.length === 0) {
+                    phoneInput.value = renderPhoneMask('');
+                    if (phoneBox) phoneBox.classList.add('has-value');
+                }
+                setTimeout(() => {
+                    const pos = phoneCursorForCount(phoneDigits.length);
+                    try { phoneInput.setSelectionRange(pos, pos); } catch (e) {}
+                }, 0);
+            });
+            phoneInput.addEventListener('keydown', (e) => {
+                if (/^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    e.preventDefault();
+                    if (phoneDigits.length < 10) {
+                        applyPhoneDigits(phoneDigits + e.key, true);
+                    }
+                    return;
+                }
+                if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    if (phoneDigits.length > 0) {
+                        applyPhoneDigits(phoneDigits.slice(0, -1), true);
+                    } else {
+                        const pos = phoneCursorForCount(0);
+                        try { phoneInput.setSelectionRange(pos, pos); } catch (err) {}
+                    }
+                }
+            });
+            phoneInput.addEventListener('input', (e) => {
+                if (e.inputType === 'deleteContentBackward') {
+                    applyPhoneDigits(phoneDigits.slice(0, -1), true);
+                    return;
+                }
+                if (e.data && /^\d+$/.test(e.data) && phoneDigits.length < 10) {
+                    const added = (phoneDigits.length === 0 && (e.data[0] === '7' || e.data[0] === '8') && e.data.length > 1)
+                        ? e.data.slice(1)
+                        : e.data;
+                    applyPhoneDigits(phoneDigits + added, true);
+                    return;
+                }
+                applyPhoneDigits(extractSubscriberDigits(phoneInput.value), true);
+            });
+            phoneInput.addEventListener('blur', () => {
+                if (phoneBox) phoneBox.classList.remove('is-focused');
+                if (phoneDigits.length === 0) {
+                    phoneInput.value = '';
+                    if (phoneBox) phoneBox.classList.remove('has-value', 'has-error');
+                    if (phoneError) phoneError.textContent = '';
+                    return;
+                }
+                if (phoneBox) phoneBox.classList.add('has-value');
+                if (phoneDigits.length < 10) {
+                    validatePhone(true);
+                }
+            });
+        }
+
+        if (cardInput) {
+            cardInput.addEventListener('focus', () => {
+                if (cardBox) cardBox.classList.add('is-focused');
+                if (cardGoldIcon && currentAction === 'kaspi') cardGoldIcon.classList.add('visible');
+            });
+            cardInput.addEventListener('blur', () => {
+                if (cardBox) cardBox.classList.remove('is-focused');
+                const digits = cardInput.value.replace(/\D/g, '');
+                if (cardBox) cardBox.classList.toggle('has-value', digits.length > 0);
+                if (digits.length === 0 && cardGoldIcon) {
+                    cardGoldIcon.classList.remove('visible');
+                }
+            });
+            cardInput.addEventListener('input', () => {
+                if (cardGoldIcon && currentAction === 'kaspi') cardGoldIcon.classList.add('visible');
+                const digits = cardInput.value.replace(/\D/g, '').slice(0, 16);
+                cardInput.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+                if (cardBox) cardBox.classList.toggle('has-value', digits.length > 0);
+                if (cardBox) cardBox.classList.remove('has-error');
+                if (cardError) cardError.textContent = '';
+                updateCardState(digits, false);
+            });
+        }
+
+        if (otherCancelBtn) {
+            otherCancelBtn.addEventListener('click', () => {
+                if (otherBankAlert) otherBankAlert.classList.remove('open');
+            });
+        }
+        if (otherGoBtn) {
+            otherGoBtn.addEventListener('click', () => {
+                if (otherBankAlert) otherBankAlert.classList.remove('open');
+                const rawCard = cardInput ? cardInput.value : '';
+                setTimeout(() => {
+                    if (formScreen) {
+                        formScreen.classList.remove('active', 'closing-right');
+                        void formScreen.offsetWidth;
+                    }
+                    openTransferForm('other', { mode: 'card', card: rawCard });
+                }, 500);
+            });
+        }
+
+        if (amountInput) {
+            amountInput.addEventListener('focus', () => {
+                if (amountBox) amountBox.classList.add('is-focused');
+                const digits = amountInput.value.replace(/\D/g, '');
+                amountInput.value = digits === '0' ? '' : digits;
+            });
+            amountInput.addEventListener('input', () => {
+                const digits = amountInput.value.replace(/\D/g, '').slice(0, 8);
+                currentAmount = digits ? parseInt(digits, 10) : 0;
+                amountInput.value = digits;
+                updateSubmitButtonText();
+                if (currentAmount >= 100) {
+                    if (amountBox) amountBox.classList.remove('has-error');
+                    if (amountError) amountError.textContent = '';
+                }
+            });
+            amountInput.addEventListener('blur', () => {
+                if (amountBox) amountBox.classList.remove('is-focused');
+                amountInput.value = fmtMoney(currentAmount, false);
+            });
+        }
+
+        if (msgInput && msgCount) {
+            msgInput.addEventListener('input', () => {
+                msgCount.textContent = String(msgInput.value.length);
+            });
+        }
+
+        hostApp.querySelectorAll('.tr-chip-btn').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                if (!msgInput) return;
+                msgInput.value = chip.textContent.trim();
+                if (msgCount) msgCount.textContent = String(msgInput.value.length);
+            });
+        });
+
+        function slideSubscreenOutRight(screenEl, onDone) {
+            if (!screenEl || !screenEl.classList.contains('active') || screenEl.classList.contains('closing-right')) {
+                if (onDone) onDone();
+                return;
+            }
+            screenEl.classList.add('closing-right');
+            setTimeout(() => {
+                screenEl.classList.remove('active', 'closing-right');
+                if (onDone) onDone();
+            }, 280);
+        }
+
+        document.getElementById('trFormBackBtn')?.addEventListener('click', () => {
+            slideSubscreenOutRight(formScreen, closeAllSubscreens);
+        });
+        document.getElementById('trConfirmBackBtn')?.addEventListener('click', () => {
+            slideSubscreenOutRight(confirmScreen, () => {
+                const cpay = document.getElementById('trConfirmPayBtn');
+                if (cpay) cpay.classList.remove('is-loading');
+            });
+        });
+
+        function updateTopupCardState(digits) {
+            if (topupCardBox) topupCardBox.classList.remove('has-error');
+            if (digits.length === 16) {
+                const bank = detectBankByCard(digits);
+                topupDetectedBank = bank;
+                if (!bank || digits.startsWith('5555')) {
+                    topupDetectedBank = null;
+                    if (topupCardBox) topupCardBox.classList.remove('has-banner');
+                    if (topupCardBanner) topupCardBanner.classList.remove('open');
+                    if (topupCardBox) topupCardBox.classList.add('has-error');
+                    if (topupCardError) topupCardError.textContent = 'Такой карты не существует';
+                    return;
+                }
+                if (topupBankLogo) topupBankLogo.innerHTML = renderBankLogoHtml(bank);
+                if (topupBankName) topupBankName.textContent = bank.name;
+                if (topupCardBox) topupCardBox.classList.add('has-banner');
+                if (topupCardBanner) topupCardBanner.classList.add('open');
+            } else {
+                topupDetectedBank = null;
+                if (topupCardBox) topupCardBox.classList.remove('has-banner');
+                if (topupCardBanner) topupCardBanner.classList.remove('open');
+            }
+        }
+
+        topupCardInput?.addEventListener('focus', () => {
+            if (topupCardBox) topupCardBox.classList.add('is-focused');
+        });
+        topupCardInput?.addEventListener('blur', () => {
+            if (topupCardBox) topupCardBox.classList.remove('is-focused');
+        });
+        topupCardInput?.addEventListener('input', () => {
+            const digits = topupCardInput.value.replace(/\D/g, '').slice(0, 16);
+            topupCardInput.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+            if (topupCardBox) topupCardBox.classList.toggle('has-value', digits.length > 0);
+            updateTopupCardState(digits);
+        });
+
+        topupExpInput?.addEventListener('focus', () => {
+            if (topupExpBox) topupExpBox.classList.add('is-focused');
+        });
+        topupExpInput?.addEventListener('blur', () => {
+            if (topupExpBox) topupExpBox.classList.remove('is-focused');
+        });
+        topupExpInput?.addEventListener('input', () => {
+            const digits = topupExpInput.value.replace(/\D/g, '').slice(0, 4);
+            topupExpInput.value = digits.length > 2 ? `${digits.slice(0, 2)} / ${digits.slice(2)}` : digits;
+            if (topupExpBox) {
+                topupExpBox.classList.toggle('has-value', digits.length > 0);
+                topupExpBox.classList.remove('has-error');
+            }
+        });
+
+        submitBtn?.addEventListener('click', () => {
+            if (currentAction === 'topup') {
+                const tDigits = topupCardInput ? topupCardInput.value.replace(/\D/g, '') : '';
+                if (tDigits.length < 16 || !topupDetectedBank) {
+                    if (topupCardBox) topupCardBox.classList.add('has-error');
+                    if (topupCardError) topupCardError.textContent = (tDigits.length === 16 && !topupDetectedBank) ? 'Такой карты не существует' : 'Проверьте правильность ввода данных';
+                    return;
+                }
+                const expDigits = topupExpInput ? topupExpInput.value.replace(/\D/g, '') : '';
+                const mm = parseInt(expDigits.slice(0, 2), 10);
+                if (expDigits.length < 4 || !mm || mm < 1 || mm > 12) {
+                    if (topupExpBox) topupExpBox.classList.add('has-error');
+                    if (topupExpError) topupExpError.textContent = 'Проверьте правильность ввода данных';
+                    return;
+                }
+            }
+            if (currentAction !== 'topup' && currentMode === 'phone') {
+                if (!validatePhone(true)) return;
+                if (currentAction === 'other' && !selectedPhoneBank) {
+                    openBankPicker();
+                    return;
+                }
+            }
+            if (currentAction !== 'topup' && currentMode === 'card') {
+                const cDigits = cardInput ? cardInput.value.replace(/\D/g, '') : '';
+                if (cDigits.length < 16 || cDigits.startsWith('5555')) {
+                    if (cardBox) cardBox.classList.add('has-error');
+                    if (cardError) cardError.textContent = cDigits.startsWith('5555') ? 'Такой карты не существует' : 'Проверьте правильность ввода данных';
+                    return;
+                }
+            }
+            if (currentAmount === 0) {
+                if (amountBox) amountBox.classList.add('has-error');
+                if (amountError) amountError.textContent = 'Укажите сумму перевода';
+                return;
+            }
+            if (currentAmount < 100) {
+                if (amountBox) amountBox.classList.add('has-error');
+                if (amountError) amountError.textContent = 'Минимальная сумма перевода 100 ₸';
+                return;
+            }
+            const amt = currentAmount;
+            const fee = currentAction === 'other' ? 200 : 0;
+            const total = amt + fee;
+            const isTopup = currentAction === 'topup';
+            const isOtherCard = currentAction === 'other' && currentMode === 'card';
+            const isOtherPhone = currentAction === 'other' && currentMode === 'phone';
+            const cardDigits = isTopup
+                ? (topupCardInput ? topupCardInput.value.replace(/\D/g, '') : '')
+                : (cardInput ? cardInput.value.replace(/\D/g, '') : '');
+            const cardBrand = cardDigits.startsWith('4') ? 'Visa ' : (cardDigits.startsWith('5') || cardDigits.startsWith('2')) ? 'Mastercard ' : '';
+            const recipName = isOtherCard
+                ? ((currentDetectedBank && currentDetectedBank.name) || 'Карта другого банка')
+                : (isTopup ? 'Kaspi Gold' : customRecipName);
+            const recipSub = isTopup
+                ? `${cardBrand}*${cardDigits.slice(-4)}`
+                : (currentMode === 'card' && cardInput && cardInput.value.trim())
+                    ? (isOtherCard ? `${cardBrand}${cardInput.value.trim()}` : cardInput.value.trim())
+                    : (isOtherPhone && selectedPhoneBank)
+                        ? `${(phoneInput && phoneInput.value.trim()) || '+7 (777) 481-81-30'} • ${selectedPhoneBank.name}`
+                        : (phoneInput && phoneInput.value.trim()) || '+7 (777) 481-81-30';
+            const activeBank = isTopup ? topupDetectedBank : (isOtherCard ? currentDetectedBank : (isOtherPhone ? selectedPhoneBank : null));
+
+            lastTransfer = { amt, fee, total, recipName, recipSub, bank: activeBank, isOther: (isOtherCard || isOtherPhone), isTopup };
+
+            const ct = document.getElementById('trConfirmTitle');
+            const cfIconWrap = document.getElementById('trConfirmFromIconWrap');
+            const cfName = document.getElementById('trConfirmFromName');
+            const cfSub = document.getElementById('trConfirmFromSub');
+            const cfBal = document.getElementById('trConfirmBalance');
+            const crn = document.getElementById('trConfirmRecipName');
+            const crs = document.getElementById('trConfirmRecipSub');
+            const crBal = document.getElementById('trConfirmRecipBalance');
+            const crIconWrap = document.getElementById('trConfirmRecipIconWrap');
+            const confirmWarn = document.getElementById('trConfirmWarn');
+            const confirmWarnText = document.getElementById('trConfirmWarnText');
+            const ca = document.getElementById('trConfirmAmount');
+            const cf = document.getElementById('trConfirmFee');
+            const ctot = document.getElementById('trConfirmTotal');
+            const cpay = document.getElementById('trConfirmPayBtn');
+
+            if (ct && formTitle) ct.textContent = formTitle.textContent;
+            if (isTopup && activeBank) {
+                if (cfIconWrap) cfIconWrap.innerHTML = renderBankLogoHtml(activeBank);
+                if (cfName) cfName.textContent = activeBank.name;
+                if (cfSub) {
+                    cfSub.textContent = recipSub;
+                    cfSub.style.display = 'block';
+                }
+                if (cfBal) cfBal.style.display = 'none';
+                if (crIconWrap) crIconWrap.innerHTML = '<img src="bank/KGold.png" alt="Kaspi Gold" class="tr-kgold-img">';
+                if (crn) crn.textContent = 'Kaspi Gold';
+                if (crs) crs.style.display = 'none';
+                if (crBal) {
+                    crBal.textContent = fmtMoney(balance, true);
+                    crBal.style.display = 'block';
+                }
+            } else {
+                if (cfIconWrap) cfIconWrap.innerHTML = '<img src="bank/KGold.png" alt="Kaspi Gold" class="tr-kgold-img">';
+                if (cfName) cfName.textContent = 'Kaspi Gold';
+                if (cfSub) cfSub.style.display = 'none';
+                if (cfBal) cfBal.style.display = '';
+                if (crIconWrap) {
+                    crIconWrap.innerHTML = activeBank
+                        ? renderBankLogoHtml(activeBank)
+                        : '<img src="bank/KGold.png" alt="Получатель" class="tr-kgold-img">';
+                }
+                if (crn) crn.textContent = recipName;
+                if (crs) {
+                    crs.textContent = recipSub;
+                    crs.style.display = '';
+                }
+                if (crBal) crBal.style.display = 'none';
+            }
+            if (confirmWarn) confirmWarn.style.display = (isOtherCard || isOtherPhone) ? 'flex' : 'none';
+            if (confirmWarnText) {
+                confirmWarnText.textContent = isOtherCard
+                    ? 'Убедитесь, что номер карты верный'
+                    : 'Убедитесь, что имя и номер верные';
+            }
+            if (ca) ca.textContent = fmtMoney(amt, false);
+            if (cf) cf.textContent = fmtMoney(fee, false);
+            if (ctot) ctot.textContent = fmtMoney(total, false);
+            if (cpay) {
+                cpay.classList.remove('is-loading');
+                cpay.textContent = (isOtherCard || isOtherPhone)
+                    ? `Подтвердить и списать ${fmtMoney(total, false)}`
+                    : `Подтвердить и перевести ${fmtMoney(total, false)}`;
+            }
+
+            if (confirmScreen) confirmScreen.classList.add('active');
+        });
+
+        document.getElementById('trConfirmPayBtn')?.addEventListener('click', function () {
+            if (!lastTransfer) return;
+            if (lastTransfer.isTopup) {
+                this.classList.add('is-loading');
+                this.innerHTML = '<span class="tr-btn-spinner" aria-label="Загрузка"></span>';
+                return;
+            }
+            if (currentAction === 'topup') {
+                balance += lastTransfer.amt;
+            } else {
+                balance = Math.max(0, balance - lastTransfer.total);
+            }
+            const now = new Date();
+            const pad2 = (n) => String(n).padStart(2, '0');
+            const dateTimeStr = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+            const recNum = Array.from({ length: 18 }, () => Math.floor(Math.random() * 10)).join('');
+            lastTransfer.dateTime = dateTimeStr;
+            lastTransfer.receiptNum = recNum;
+
+            historyItems.unshift({
+                date: 'Сегодня',
+                to: lastTransfer.recipName,
+                phone: lastTransfer.recipSub,
+                sub: formTitle ? formTitle.textContent : 'Клиенту Kaspi',
+                amount: lastTransfer.amt,
+                fee: lastTransfer.fee,
+                dateTime: dateTimeStr,
+                receiptNum: recNum
+            });
+            saveTransfersState();
+            updateBalancesUI();
+            renderHistory(histSearch ? histSearch.value : '');
+
+            const sa = document.getElementById('trSuccessAmount');
+            const srn = document.getElementById('trSuccessRecipName');
+            const favSw = document.getElementById('trFavSwitch');
+            const sIcon = document.getElementById('trSuccessIcon');
+            const sTitle = document.getElementById('trSuccessTitle');
+            const sReceiptBtn = document.getElementById('trShowReceiptBtn');
+            const sReceiptDiv = document.getElementById('trSuccessReceiptDivider');
+            const sRecoSec = document.getElementById('trRecoSec');
+            const isOtherSuccess = Boolean(lastTransfer.isOther);
+            if (sIcon) {
+                sIcon.src = isOtherSuccess ? 'transfer/icon_5_info.png' : 'transfer/04_check.png';
+                sIcon.alt = isOtherSuccess ? 'Принято' : 'Успешно';
+            }
+            if (sTitle) sTitle.textContent = isOtherSuccess ? 'Ваш перевод принят' : 'Ваш перевод совершен';
+            if (sReceiptBtn) sReceiptBtn.style.display = isOtherSuccess ? 'none' : '';
+            if (sReceiptDiv) sReceiptDiv.style.display = isOtherSuccess ? 'none' : '';
+            if (sRecoSec) sRecoSec.style.display = isOtherSuccess ? 'none' : '';
+            if (sa) sa.textContent = fmtMoney(lastTransfer.amt, false);
+            if (srn) srn.textContent = lastTransfer.recipName;
+            if (favSw) {
+                favSw.classList.remove('active');
+                favSw.setAttribute('aria-checked', 'false');
+            }
+            if (confirmScreen) confirmScreen.classList.remove('active');
+            if (successScreen) successScreen.classList.add('active');
+        });
+
+        document.getElementById('trFavSwitch')?.addEventListener('click', function () {
+            const next = !this.classList.contains('active');
+            this.classList.toggle('active', next);
+            this.setAttribute('aria-checked', String(next));
+            if (next && lastTransfer && !freqRecipients.some((r) => r.name === lastTransfer.recipName)) {
+                freqRecipients.unshift({ name: lastTransfer.recipName, phone: lastTransfer.recipSub });
+                saveTransfersState();
+                renderFrequent();
+            }
+        });
+
+        let currentReceiptData = null;
+
+        function openReceiptModal(item) {
+            if (!receiptScreen || !item) return;
+            const senderName = (function () {
+                try { return localStorage.getItem('kaspi_profile_name') || 'Арман К.'; } catch (e) { return 'Арман К.'; }
+            })();
+            currentReceiptData = {
+                amount: item.amount || 100,
+                fee: item.fee || 0,
+                recipName: item.to || item.recipName || 'Ерлан М.',
+                recipPhone: item.phone || item.recipSub || '+7 (777) 481-81-30',
+                type: 'Перевод',
+                receiptNum: item.receiptNum || '916425767147064833',
+                dateTime: item.dateTime || '04.12.2026 01:28',
+                sender: senderName
+            };
+
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('trRecAmount', fmtMoney(currentReceiptData.amount, false));
+            setTxt('trRecName', currentReceiptData.recipName);
+            setTxt('trRecPhone', currentReceiptData.recipPhone);
+            setTxt('trRecType', currentReceiptData.type);
+            setTxt('trRecNum', currentReceiptData.receiptNum);
+            setTxt('trRecDate', currentReceiptData.dateTime);
+            setTxt('trRecFee', fmtMoney(currentReceiptData.fee, false));
+            setTxt('trRecSender', currentReceiptData.sender);
+
+            const recAvatar = document.getElementById('trRecAvatar');
+            if (recAvatar) {
+                recAvatar.innerHTML = item.bank
+                    ? renderBankLogoHtml(item.bank)
+                    : '<svg viewBox="0 0 36 36" width="36" height="36" fill="none"><circle cx="18" cy="18" r="18" fill="#E5E5EA"/><circle cx="18" cy="14" r="5" fill="#8E8E93"/><path d="M9 29C10.5 24.5 14 22.5 18 22.5C22 22.5 25.5 24.5 27 29" fill="#8E8E93"/></svg>';
+            }
+
+            const recFavBtn = document.getElementById('trRecFavBtn');
+            if (recFavBtn) {
+                const isFav = freqRecipients.some((r) => r.name === currentReceiptData.recipName);
+                recFavBtn.classList.toggle('active', isFav);
+            }
+
+            receiptScreen.classList.add('active');
+            setParentFullscreen(true);
+        }
+
+        function buildReceiptPdfBlob(data) {
+            const bgImg = document.getElementById('trReceiptBgImg');
+            const w = (bgImg && bgImg.naturalWidth) ? bgImg.naturalWidth * 2 : 924;
+            const h = (bgImg && bgImg.naturalHeight) ? bgImg.naturalHeight * 2 : 1742;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+                ctx.drawImage(bgImg, 0, 0, w, h);
+            }
+
+            // Amount inside green banner
+            ctx.fillStyle = '#2A7B22';
+            ctx.font = `bold ${Math.round(w * 0.075)}px Roboto, Arial, sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.fillText(fmtMoney(data.amount, false), w * 0.065, h * 0.302);
+
+            // Recipient avatar + name + phone
+            ctx.fillStyle = '#E5E5EA';
+            ctx.beginPath();
+            ctx.arc(w * 0.115, h * 0.422, w * 0.052, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#1C1C1E';
+            ctx.font = `500 ${Math.round(w * 0.043)}px Roboto, Arial, sans-serif`;
+            ctx.fillText(data.recipName, w * 0.20, h * 0.415);
+            ctx.fillStyle = '#6E6E73';
+            ctx.font = `400 ${Math.round(w * 0.039)}px Roboto, Arial, sans-serif`;
+            ctx.fillText(data.recipPhone, w * 0.20, h * 0.443);
+
+            // Values right-aligned over receipt_template.png rows
+            ctx.fillStyle = '#1C1C1E';
+            ctx.font = `400 ${Math.round(w * 0.04)}px Roboto, Arial, sans-serif`;
+            ctx.textAlign = 'right';
+            ctx.fillText(data.type, w * 0.935, h * 0.555);
+            ctx.fillText(String(data.receiptNum), w * 0.935, h * 0.613);
+            ctx.fillText(data.dateTime, w * 0.935, h * 0.699);
+            ctx.fillText(fmtMoney(data.fee, false), w * 0.935, h * 0.786);
+            ctx.fillText(data.sender, w * 0.935, h * 0.846);
+            ctx.fillText('Kaspi Gold', w * 0.935, h * 0.904);
+            ctx.textAlign = 'left';
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+            const b64 = dataUrl.split(',')[1];
+            const binStr = atob(b64);
+            const imgBytes = new Uint8Array(binStr.length);
+            for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+            const pdfW = 420;
+            const pdfH = Math.round((h / w) * pdfW);
+            const enc = new TextEncoder();
+            const chunks = [];
+            const offsets = [];
+            let pos = 0;
+            function pushStr(s) {
+                const b = enc.encode(s);
+                chunks.push(b);
+                pos += b.length;
+            }
+            function pushBytes(b) {
+                chunks.push(b);
+                pos += b.length;
+            }
+
+            pushStr('%PDF-1.4\n');
+            offsets.push(pos);
+            pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+            offsets.push(pos);
+            pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+            offsets.push(pos);
+            pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfW} ${pdfH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+            offsets.push(pos);
+            pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+            pushBytes(imgBytes);
+            pushStr('\nendstream\nendobj\n');
+            const streamCmd = `q\n${pdfW} 0 0 ${pdfH} 0 0 cm\n/Im0 Do\nQ\n`;
+            offsets.push(pos);
+            pushStr(`5 0 obj\n<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream\nendobj\n`);
+
+            const xrefPos = pos;
+            pushStr(`xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n`);
+            offsets.forEach((off) => {
+                pushStr(String(off).padStart(10, '0') + ' 00000 n \n');
+            });
+            pushStr(`trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+            return new Blob(chunks, { type: 'application/pdf' });
+        }
+
+        document.getElementById('trShowReceiptBtn')?.addEventListener('click', () => {
+            if (lastTransfer) {
+                openReceiptModal({
+                    amount: lastTransfer.amt,
+                    fee: lastTransfer.fee,
+                    to: lastTransfer.recipName,
+                    phone: lastTransfer.recipSub,
+                    bank: lastTransfer.bank || null,
+                    receiptNum: lastTransfer.receiptNum,
+                    dateTime: lastTransfer.dateTime
+                });
+            }
+        });
+
+        if (histGroups) {
+            histGroups.addEventListener('click', (e) => {
+                const row = e.target.closest('.tr-hist-row[data-hist-idx]');
+                if (!row) return;
+                const item = historyItems[Number(row.dataset.histIdx)];
+                if (item) openReceiptModal(item);
+            });
+        }
+
+        document.getElementById('trReceiptCloseBtn')?.addEventListener('click', () => {
+            if (!receiptScreen || receiptScreen.classList.contains('closing')) return;
+            receiptScreen.classList.add('closing');
+            setTimeout(() => {
+                receiptScreen.classList.remove('active', 'closing');
+                closeAllSubscreens();
+            }, 280);
+        });
+
+        document.getElementById('trRecShareBtn')?.addEventListener('click', async () => {
+            if (!currentReceiptData) return;
+            const blob = buildReceiptPdfBlob(currentReceiptData);
+            const fileName = `kaspi_receipt_${currentReceiptData.receiptNum}.pdf`;
+            const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] }) && navigator.share) {
+                try {
+                    await navigator.share({ files: [pdfFile], title: 'Квитанция Kaspi.kz' });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        });
+
+        document.getElementById('trRecRepeatBtn')?.addEventListener('click', () => {
+            if (!currentReceiptData) return;
+            openTransferForm('kaspi', {
+                name: currentReceiptData.recipName,
+                phone: currentReceiptData.recipPhone,
+                amount: currentReceiptData.amount
+            });
+        });
+
+        document.getElementById('trRecFavBtn')?.addEventListener('click', function () {
+            if (!currentReceiptData) return;
+            const exists = freqRecipients.some((r) => r.name === currentReceiptData.recipName);
+            if (!exists) {
+                freqRecipients.unshift({ name: currentReceiptData.recipName, phone: currentReceiptData.recipPhone });
+                this.classList.add('active');
+            } else {
+                freqRecipients = freqRecipients.filter((r) => r.name !== currentReceiptData.recipName);
+                this.classList.remove('active');
+            }
+            saveTransfersState();
+            renderFrequent();
+        });
+
+        document.getElementById('trBackToTransfersBtn')?.addEventListener('click', () => {
+            closeAllSubscreens();
+            switchTrTab('my');
+        });
+
+        function renderSuccessReco() {
+            if (!recoGrid) return;
+            const items = [
+                { id: 'tr-r1', title: 'Ноутбук Apple MacBook Pro 14 Space Grey', price: '899 990 ₸', bonusPrice: '872 990 ₸', monthly: '75 000 ₸', months: 'х12', rating: '5.0', reviews: 642, img: 'https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/thumbnail.webp' },
+                { id: 'tr-r2', title: 'Планшет iPad Mini 2021 Starlight', price: '269 990 ₸', bonusPrice: '261 890 ₸', monthly: '22 500 ₸', months: 'х12', rating: '4.9', reviews: 420, img: 'https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp' },
+                { id: 'tr-r3', title: 'Планшет Samsung Galaxy Tab S8 Plus', price: '389 990 ₸', bonusPrice: '378 290 ₸', monthly: '32 500 ₸', months: 'х12', rating: '4.9', reviews: 184, img: 'https://cdn.dummyjson.com/product-images/tablets/samsung-galaxy-tab-s8-plus-grey/thumbnail.webp' },
+                { id: 'tr-r4', title: 'Смартфон Oppo A57 64Gb', price: '79 990 ₸', bonusPrice: '77 590 ₸', monthly: '6 666 ₸', months: 'х12', rating: '4.8', reviews: 152, img: 'https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/thumbnail.webp' },
+                { id: 'tr-r5', title: 'Микроволновая печь Microwave Oven', price: '44 990 ₸', bonusPrice: '43 640 ₸', monthly: '3 750 ₸', months: 'х12', rating: '4.9', reviews: 318, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/microwave-oven/thumbnail.webp' },
+                { id: 'tr-r6', title: 'Блендер стационарный Boxed Blender', price: '24 990 ₸', bonusPrice: '24 240 ₸', monthly: '2 083 ₸', months: 'х12', rating: '4.8', reviews: 215, img: 'https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/thumbnail.webp' }
+            ];
+            recoGrid.innerHTML = items.map((p) => `
+                <div class="feed-card">
+                    <div class="feed-img-box">
+                        <img src="${p.img}" alt="${p.title}" class="feed-product-img" draggable="false">
+                        <button type="button" class="feed-heart-btn" aria-label="В избранное">
+                            <svg width="18" height="16" viewBox="0 0 20 18" fill="none">
+                                <path d="M10 16.5C10 16.5 2 11.2 2 5.8C2 3.3 4 1.5 6.3 1.5C7.8 1.5 9.2 2.3 10 3.5C10.8 2.3 12.2 1.5 13.7 1.5C16 1.5 18 3.3 18 5.8C18 11.2 10 16.5 10 16.5Z" stroke="#1C1C1E" stroke-width="1.6" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <div class="feed-badges"><img src="SVG/bonus 0012.png" alt="3% Б 0-0-12" class="feed-badge-img" draggable="false"></div>
+                    </div>
+                    <div class="feed-price">${p.price}</div>
+                    <div class="feed-bonus-line">${p.bonusPrice} <span>с учетом Бонусов</span></div>
+                    <div class="feed-title">${p.title}</div>
+                    <div class="feed-rating">
+                        <span>${p.rating}</span>
+                        <span class="feed-star">★</span>
+                        <span class="feed-reviews">(${p.reviews})</span>
+                    </div>
+                    <div class="feed-monthly">
+                        <span class="feed-monthly-pill">${p.monthly}</span>
+                        <span>${p.months}</span>
+                    </div>
+                </div>
+            `).join('');
+            recoGrid.addEventListener('click', (e) => {
+                const hb = e.target.closest('.feed-heart-btn');
+                if (hb) hb.classList.toggle('liked');
+            });
+        }
+
+        updateBalancesUI();
+        renderFrequent();
+        renderHistory('');
+        renderSuccessReco();
+    }
+
     const isSlideRightPage = hostApp.classList.contains('bank-app')
         || hostApp.classList.contains('gos-app')
         || hostApp.classList.contains('id-app')
         || hostApp.classList.contains('gos-history-app')
         || hostApp.classList.contains('docs-app')
+        || hostApp.classList.contains('settings-app')
+        || hostApp.classList.contains('transfer-app')
         || hostApp.classList.contains('chat-app');
 
     function closeSlideRight(fallbackHref) {
